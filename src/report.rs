@@ -3,18 +3,10 @@ use std::{
     path::Path,
 };
 
-use crate::analysis::{Analysis, Function};
-
-pub struct Limits {
-    pub cognitive: u32,
-    pub cyclomatic: u32,
-}
-
-impl Limits {
-    fn exceeded_by(&self, function: &Function) -> bool {
-        function.cognitive > self.cognitive || function.cyclomatic > self.cyclomatic
-    }
-}
+use crate::{
+    analysis::{Analysis, Function},
+    limits::Limits,
+};
 
 pub struct Report {
     limits: Limits,

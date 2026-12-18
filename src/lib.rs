@@ -8,6 +8,7 @@ mod cyclomatic;
 pub mod files;
 pub mod flags;
 pub mod language;
+pub mod limits;
 mod logical;
 mod parse;
 mod recursion;

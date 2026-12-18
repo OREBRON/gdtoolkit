@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 use clap::Parser;
 
-use crate::{flags::Flags, report::Limits};
+use crate::{flags::Flags, limits::Limits};
 
 /// Measure the complexity of GDScript and Godot shader functions.
 #[derive(Parser)]
