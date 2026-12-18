@@ -1,1 +1,54 @@
 # godot-toolkit
+
+GDScript (`.gd`) ve Godot shader (`.gdshader`, `.gdshaderinc`) fonksiyonlarının cognitive ve
+cyclomatic complexity değerlerini ölçer. Godot kurulumu gerektirmez.
+
+```bash
+cargo run --release -- yol/proje          # yalnızca sınırı aşanlar
+cargo run --release -- --all yol/proje    # bütün fonksiyonlar
+cargo run --release -- --max-cognitive 20 --max-cyclomatic 12 yol/proje
+```
+
+Çıkış kodu: `0` sınır aşılmadı, `1` en az bir fonksiyon sınırı aştı, `2` hata.
+`.gitignore` kapsamındaki dosyalar ve gizli klasörler atlanır.
+
+## Feature flag'ler
+
+Ayarlar [OpenFeature](https://openfeature.dev) ile okunur. Varsayılan provider ortam değişkenleridir;
+flagd, OFREP vb. için `src/flags.rs` içindeki provider'ı değiştirmek yeterlidir.
+Komut satırı seçenekleri flag'lerden önceliklidir.
+
+| Flag | Ortam değişkeni | Varsayılan |
+|---|---|---|
+| `cognitive-threshold` | `GODOT_TOOLKIT_COGNITIVE_THRESHOLD` | `15` |
+| `cyclomatic-threshold` | `GODOT_TOOLKIT_CYCLOMATIC_THRESHOLD` | `10` |
+| `shader-analysis` | `GODOT_TOOLKIT_SHADER_ANALYSIS` | `true` |
+
+## Puanlama
+
+| Yapı | Cognitive | Cyclomatic |
+|---|---|---|
+| `if`, döngü, ternary | 1 + iç içelik | 1 |
+| `elif` / `else if` | 1 | 1 |
+| `else` | 1 | 0 |
+| `match` / `switch` | 1 + iç içelik | 0 |
+| `match` / `switch` kolu (`_`, `var x`, `default` hariç) | 0 | 1 |
+| `when` koşulu | 0 | 1 |
+| `and` / `or` | aynı operatörün her dizisi için 1 | her operatör için 1 |
+| Kendini doğrudan çağırma | fonksiyon başına 1 | 0 |
+| Lambda | yalnızca iç içeliği artırır | 0 |
+
+Cognitive kuralları SonarSource tanımını izler; `match`, `when` ve lambda GDScript'e uyarlanmıştır.
+Lambda'lar içinde bulundukları fonksiyona sayılır. Dolaylı özyineleme ve shader `#if` blokları sayılmaz.
+
+Gramerin tanımadığı sözdiziminde (örneğin `$%Dugum`) dosya için uyarı basılır; o dosyanın sonuçları
+yaklaşık olabilir.
+
+## Geliştirme
+
+```bash
+cargo test
+cargo clippy --all-targets
+```
+
+Projenin kendi kodu için sınırlar `clippy.toml` içindedir.

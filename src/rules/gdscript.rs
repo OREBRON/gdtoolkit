@@ -1,0 +1,51 @@
+use tree_sitter::Node;
+
+use super::{Role, Rules};
+use crate::tree::{Field, text};
+
+pub struct GdScript;
+
+impl Rules for GdScript {
+    fn role(&self, node: Node, source: &str) -> Role {
+        match node.kind() {
+            "if_statement" | "for_statement" | "while_statement" | "conditional_expression" => {
+                Role::Branch
+            }
+            "match_statement" => Role::Switch,
+            "elif_clause" => Role::ElseIf,
+            "else_clause" => Role::Else,
+            "pattern_guard" => Role::Case,
+            "pattern_section" if !is_catch_all(node, source) => Role::Case,
+            _ => Role::Plain,
+        }
+    }
+
+    fn nesting(&self, parent: Node, field: Field, _child: Node) -> u32 {
+        let nests = match parent.kind() {
+            "if_statement" | "elif_clause" | "else_clause" | "for_statement"
+            | "while_statement" | "match_statement" | "lambda" => field == Some("body"),
+            "conditional_expression" => matches!(field, Some("left" | "right")),
+            _ => false,
+        };
+        nests.into()
+    }
+
+    fn unit_name<'a>(&self, node: Node, source: &'a str) -> Option<&'a str> {
+        let fallback = match node.kind() {
+            "function_definition" | "lambda" => "<lambda>",
+            "constructor_definition" => "_init",
+            "set_body" => "<set>",
+            "get_body" => "<get>",
+            _ => return None,
+        };
+        let name = node.child_by_field_name("name");
+        Some(name.map_or(fallback, |name| text(name, source)))
+    }
+}
+
+/// `_:` and `var x:` match anything, like `default`.
+fn is_catch_all(section: Node, source: &str) -> bool {
+    section
+        .named_child(0)
+        .is_some_and(|pattern| pattern.kind() == "pattern_binding" || text(pattern, source) == "_")
+}

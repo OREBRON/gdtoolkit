@@ -1,0 +1,21 @@
+[package]
+name = "godot-toolkit"
+version = "0.1.0"
+edition = "2024"
+description = "Cognitive and cyclomatic complexity checker for GDScript and Godot shaders"
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+ignore = "0.4"
+open-feature = "0.3"
+open-feature-env-var = "0.2"
+tokio = { version = "1", features = ["macros", "rt"] }
+tree-sitter = "0.27"
+tree-sitter-gdscript = "6.1"
+tree-sitter-gdshader = "0.4"
+
+# Thresholds live in clippy.toml.
+[lints.clippy]
+cognitive_complexity = "deny"
+too_many_lines = "deny"
