@@ -23,6 +23,10 @@ pub struct Cli {
     /// List every function, not only those over a limit
     #[arg(long)]
     pub all: bool,
+
+    /// Record the functions over a limit in FILE instead of failing on them
+    #[arg(long, value_name = "FILE")]
+    pub write_baseline: Option<PathBuf>,
 }
 
 impl Cli {

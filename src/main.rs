@@ -1,8 +1,18 @@
-use std::process::ExitCode;
+use std::{
+    path::{Path, PathBuf},
+    process::ExitCode,
+};
 
 use anyhow::Result;
 use clap::Parser;
-use godot_toolkit::{analysis, cli::Cli, files, flags, report::Report};
+use godot_toolkit::{
+    analysis::{self, Analysis},
+    baseline::Baseline,
+    cli::Cli,
+    files, flags,
+    limits::Limits,
+    report::Report,
+};
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> ExitCode {
@@ -19,10 +29,36 @@ async fn main() -> ExitCode {
 /// Returns whether every function is within the limits.
 async fn run(cli: Cli) -> Result<bool> {
     let flags = flags::load().await?;
-    let mut report = Report::new(cli.limits(&flags), cli.all);
-    for (path, language) in files::discover(&cli.paths, flags.shader_analysis)? {
-        report.add(&path, &analysis::analyze_file(&path, language)?);
+    let limits = cli.limits(&flags);
+    let analyses = files::discover(&cli.paths, flags.shader_analysis)?
+        .into_iter()
+        .map(|(path, language)| Ok((analysis::analyze_file(&path, language)?, path)))
+        .collect::<Result<Vec<_>>>()?;
+    match &cli.write_baseline {
+        Some(file) => write_baseline(file, &analyses, limits),
+        None => Ok(check(&analyses, limits, cli.all)),
+    }
+}
+
+fn write_baseline(file: &Path, analyses: &[(Analysis, PathBuf)], limits: Limits) -> Result<bool> {
+    let mut baseline = Baseline::new(file)?;
+    for (analysis, path) in analyses {
+        baseline.record(path, analysis, limits)?;
+    }
+    baseline.save(file)?;
+    println!(
+        "{} functions recorded in {}",
+        baseline.len(),
+        file.display()
+    );
+    Ok(true)
+}
+
+fn check(analyses: &[(Analysis, PathBuf)], limits: Limits, show_all: bool) -> bool {
+    let mut report = Report::new(limits, show_all);
+    for (analysis, path) in analyses {
+        report.add(path, analysis);
     }
     print!("{report}");
-    Ok(report.passed())
+    report.passed()
 }

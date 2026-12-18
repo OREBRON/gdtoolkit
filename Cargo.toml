@@ -10,6 +10,8 @@ clap = { version = "4", features = ["derive"] }
 ignore = "0.4"
 open-feature = "0.3"
 open-feature-env-var = "0.2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 tokio = { version = "1", features = ["macros", "rt"] }
 tree-sitter = "0.27"
 tree-sitter-gdscript = "6.1"

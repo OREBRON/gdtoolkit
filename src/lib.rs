@@ -1,6 +1,7 @@
 //! Complexity metrics for GDScript and Godot shader files.
 
 pub mod analysis;
+pub mod baseline;
 pub mod cli;
 mod cognitive;
 mod collect;
