@@ -12,6 +12,22 @@ cargo run --release -- --max-cognitive 20 --max-cyclomatic 12 yol/proje
 Çıkış kodu: `0` sınır aşılmadı, `1` en az bir fonksiyon sınırı aştı, `2` hata.
 `.gitignore` kapsamındaki dosyalar ve gizli klasörler atlanır.
 
+## Baseline
+
+Mevcut bir projede eski ihlalleri kaydedip yalnızca yeni ya da kötüleşen fonksiyonlarda hata almak için:
+
+```bash
+godot-toolkit --write-baseline complexity.json .   # bir kez çalıştır, dosyayı commit et
+godot-toolkit --baseline complexity.json .         # CI'da çalıştır
+```
+
+- Kayıtlı bir fonksiyon, kaydedilen değeri aşmadıkça geçer. Diğerleri normal sınırlara tabidir.
+- Fonksiyonlar satır numarasıyla değil, dosya ve adla eşleşir. Adı ya da dosyası değişen fonksiyon
+  yeni sayılır.
+- Yollar baseline dosyasının klasörüne göre saklanır; dosyayı projenin kök klasörüne koy.
+- `--write-baseline` dosyayı baştan yazar. Kodu iyileştirdikten sonra, her zamanki yollarla yeniden
+  çalıştırırsan izin verilen değerler de düşer.
+
 ## Feature flag'ler
 
 Ayarlar [OpenFeature](https://openfeature.dev) ile okunur. Varsayılan provider ortam değişkenleridir;
