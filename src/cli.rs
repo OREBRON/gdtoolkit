@@ -20,6 +20,10 @@ pub struct Cli {
     #[arg(long)]
     max_cyclomatic: Option<u32>,
 
+    /// Most lines of code allowed in a function (overrides the feature flag)
+    #[arg(long)]
+    max_function_lines: Option<u32>,
+
     /// List every function, not only those over a limit
     #[arg(long)]
     pub all: bool,
@@ -39,6 +43,7 @@ impl Cli {
         let chosen = [
             (Metric::Cognitive, self.max_cognitive),
             (Metric::Cyclomatic, self.max_cyclomatic),
+            (Metric::FunctionLines, self.max_function_lines),
         ];
         let limit = |(metric, value): (Metric, Option<u32>)| {
             (metric, value.unwrap_or(flags.limits.get(metric)))

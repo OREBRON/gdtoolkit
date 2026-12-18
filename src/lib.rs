@@ -11,6 +11,7 @@ pub mod flags;
 pub mod language;
 pub mod limits;
 mod line;
+mod lines;
 mod logical;
 pub mod metric;
 mod parse;

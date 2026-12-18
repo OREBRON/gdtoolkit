@@ -8,17 +8,20 @@ use serde::{Deserialize, Serialize};
 pub enum Metric {
     Cognitive,
     Cyclomatic,
+    /// Lines of code, without blank lines and comments
+    FunctionLines,
 }
 
 pub type Scores = BTreeMap<Metric, u32>;
 
 impl Metric {
-    pub const ALL: [Self; 2] = [Self::Cognitive, Self::Cyclomatic];
+    pub const ALL: [Self; 3] = [Self::Cognitive, Self::Cyclomatic, Self::FunctionLines];
 
     pub fn name(self) -> &'static str {
         match self {
             Self::Cognitive => "cognitive",
             Self::Cyclomatic => "cyclomatic",
+            Self::FunctionLines => "function-lines",
         }
     }
 
@@ -26,6 +29,7 @@ impl Metric {
         match self {
             Self::Cognitive => 15,
             Self::Cyclomatic => 10,
+            Self::FunctionLines => 50,
         }
     }
 }

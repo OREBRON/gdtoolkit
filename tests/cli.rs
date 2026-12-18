@@ -33,7 +33,7 @@ fn defaults_are_15_and_10() {
     assert_eq!(code, 0, "{output}");
     assert_eq!(
         output
-            .matches("ok f cognitive=1/15 cyclomatic=2/10")
+            .matches("ok f cognitive=1/15 cyclomatic=2/10 ")
             .count(),
         2,
         "{output}"

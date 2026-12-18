@@ -38,6 +38,7 @@ Komut satırı seçenekleri flag'lerden önceliklidir.
 |---|---|---|
 | `cognitive-threshold` | `GDTOOLKIT_COGNITIVE_THRESHOLD` | `15` |
 | `cyclomatic-threshold` | `GDTOOLKIT_CYCLOMATIC_THRESHOLD` | `10` |
+| `function-lines-threshold` | `GDTOOLKIT_FUNCTION_LINES_THRESHOLD` | `50` |
 | `shader-analysis` | `GDTOOLKIT_SHADER_ANALYSIS` | `true` |
 
 ## Puanlama

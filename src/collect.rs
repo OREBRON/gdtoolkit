@@ -4,10 +4,10 @@ use tree_sitter::Node;
 
 use crate::{
     analysis::Function,
-    cognitive, cyclomatic,
+    cognitive, cyclomatic, lines,
     metric::{Metric, Scores},
     rules::Rules,
-    tree::children,
+    tree::{children, text},
 };
 
 /// Measures the outermost functions; lambdas inside them count toward their owner.
@@ -62,6 +62,7 @@ impl Collector<'_> {
                 cognitive::measure(node, name, source, rules),
             ),
             (Metric::Cyclomatic, cyclomatic::measure(node, source, rules)),
+            (Metric::FunctionLines, lines::of_code(text(node, source))),
         ])
     }
 }
