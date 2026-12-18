@@ -3,6 +3,7 @@
 pub mod analysis;
 pub mod cli;
 mod cognitive;
+mod collect;
 mod cyclomatic;
 pub mod files;
 pub mod flags;

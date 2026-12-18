@@ -91,10 +91,20 @@ fn accessors_constructors_and_inner_classes_are_measured() {
     assert_eq!(
         found,
         [
-            ("<set>", 2, 1),
-            ("<get>", 5, 0),
+            ("x.<set>", 2, 1),
+            ("x.<get>", 5, 0),
             ("_init", 7, 0),
-            ("g", 10, 0)
+            ("A.g", 10, 0)
         ]
     );
+}
+
+#[test]
+fn names_are_unique_within_a_file() {
+    let source = "var a = [func(): pass, func(): pass]\nclass B:\n\tclass C:\n\t\tfunc g():\n\t\t\tg()\n\
+                  func g():\n\tpass\n";
+    let functions = analyze(source, Language::GdScript).unwrap().functions;
+    let names: Vec<_> = functions.iter().map(|f| f.name.as_str()).collect();
+    assert_eq!(names, ["a.<lambda>", "a.<lambda>#2", "B.C.g", "g"]);
+    assert_eq!(functions[2].cognitive, 1, "recursion uses the plain name");
 }

@@ -1,14 +1,12 @@
 use std::{fs, path::Path};
 
 use anyhow::{Context, Result};
-use tree_sitter::Node;
 
-use crate::{
-    cognitive, cyclomatic, language::Language, parse::parse, rules::Rules, tree::children,
-};
+use crate::{collect, language::Language, parse::parse};
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct Function {
+    /// Unique within its file, e.g. `Inner.method` or `health.<set>`
     pub name: String,
     pub line: usize,
     pub cognitive: u32,
@@ -29,26 +27,9 @@ pub fn analyze_file(path: &Path, language: Language) -> Result<Analysis> {
 
 pub fn analyze(source: &str, language: Language) -> Result<Analysis> {
     let (source, tree) = parse(source, language)?;
-    let mut functions = Vec::new();
-    collect(tree.root_node(), &source, language.rules(), &mut functions);
+    let root = tree.root_node();
     Ok(Analysis {
-        functions,
-        has_syntax_errors: tree.root_node().has_error(),
+        functions: collect::functions(root, &source, language.rules()),
+        has_syntax_errors: root.has_error(),
     })
-}
-
-/// Measures the outermost functions; lambdas inside them count toward their owner.
-fn collect(node: Node, source: &str, rules: &dyn Rules, found: &mut Vec<Function>) {
-    if let Some(name) = rules.unit_name(node, source) {
-        found.push(Function {
-            name: name.to_owned(),
-            line: node.start_position().row + 1,
-            cognitive: cognitive::measure(node, name, source, rules),
-            cyclomatic: cyclomatic::measure(node, source, rules),
-        });
-        return;
-    }
-    for (_, child) in children(node) {
-        collect(child, source, rules, found);
-    }
 }

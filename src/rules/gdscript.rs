@@ -41,6 +41,13 @@ impl Rules for GdScript {
         let name = node.child_by_field_name("name");
         Some(name.map_or(fallback, |name| text(name, source)))
     }
+
+    fn scope_name<'a>(&self, node: Node, source: &'a str) -> Option<&'a str> {
+        matches!(node.kind(), "class_definition" | "variable_statement")
+            .then(|| node.child_by_field_name("name"))
+            .flatten()
+            .map(|name| text(name, source))
+    }
 }
 
 /// `_:` and `var x:` match anything, like `default`.
