@@ -1,4 +1,4 @@
-# godot-toolkit
+# gdtoolkit
 
 GDScript (`.gd`) ve Godot shader (`.gdshader`, `.gdshaderinc`) fonksiyonlarının cognitive ve
 cyclomatic complexity değerlerini ölçer. Godot kurulumu gerektirmez.
@@ -17,8 +17,8 @@ cargo run --release -- --max-cognitive 20 --max-cyclomatic 12 yol/proje
 Mevcut bir projede eski ihlalleri kaydedip yalnızca yeni ya da kötüleşen fonksiyonlarda hata almak için:
 
 ```bash
-godot-toolkit --write-baseline complexity.json .   # bir kez çalıştır, dosyayı commit et
-godot-toolkit --baseline complexity.json .         # CI'da çalıştır
+gdtoolkit --write-baseline complexity.json .   # bir kez çalıştır, dosyayı commit et
+gdtoolkit --baseline complexity.json .         # CI'da çalıştır
 ```
 
 - Kayıtlı bir fonksiyon, kaydedilen değeri aşmadıkça geçer. Diğerleri normal sınırlara tabidir.
@@ -36,9 +36,9 @@ Komut satırı seçenekleri flag'lerden önceliklidir.
 
 | Flag | Ortam değişkeni | Varsayılan |
 |---|---|---|
-| `cognitive-threshold` | `GODOT_TOOLKIT_COGNITIVE_THRESHOLD` | `15` |
-| `cyclomatic-threshold` | `GODOT_TOOLKIT_CYCLOMATIC_THRESHOLD` | `10` |
-| `shader-analysis` | `GODOT_TOOLKIT_SHADER_ANALYSIS` | `true` |
+| `cognitive-threshold` | `GDTOOLKIT_COGNITIVE_THRESHOLD` | `15` |
+| `cyclomatic-threshold` | `GDTOOLKIT_CYCLOMATIC_THRESHOLD` | `10` |
+| `shader-analysis` | `GDTOOLKIT_SHADER_ANALYSIS` | `true` |
 
 ## Puanlama
 

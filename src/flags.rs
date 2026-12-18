@@ -33,9 +33,9 @@ async fn client() -> Client {
     api.create_client()
 }
 
-/// `cognitive-threshold` -> `GODOT_TOOLKIT_COGNITIVE_THRESHOLD`
+/// `cognitive-threshold` -> `GDTOOLKIT_COGNITIVE_THRESHOLD`
 fn env_name(key: &str) -> Cow<'_, str> {
-    format!("GODOT_TOOLKIT_{}", key.replace('-', "_").to_uppercase()).into()
+    format!("GDTOOLKIT_{}", key.replace('-', "_").to_uppercase()).into()
 }
 
 async fn threshold(client: &Client, key: &str, default: i64) -> Result<u32> {

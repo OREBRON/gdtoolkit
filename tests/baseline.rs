@@ -18,7 +18,7 @@ fn project(name: &str, source: &str) -> PathBuf {
 
 /// Runs the binary inside `folder` with a cognitive limit of 1.
 fn run(folder: &Path, args: &[&str]) -> (i32, String) {
-    let output = Command::new(env!("CARGO_BIN_EXE_godot-toolkit"))
+    let output = Command::new(env!("CARGO_BIN_EXE_gdtoolkit"))
         .current_dir(folder)
         .args(["--max-cognitive", "1"])
         .args(args)

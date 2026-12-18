@@ -5,7 +5,7 @@ use std::{
 
 use anyhow::Result;
 use clap::Parser;
-use godot_toolkit::{
+use gdtoolkit::{
     analysis::{self, Analysis},
     baseline::Baseline,
     cli::Cli,

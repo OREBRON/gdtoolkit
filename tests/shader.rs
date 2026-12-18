@@ -1,4 +1,4 @@
-use godot_toolkit::{analysis::analyze, language::Language};
+use gdtoolkit::{analysis::analyze, language::Language};
 
 /// (cognitive, cyclomatic) of a shader function with the given body.
 fn measure(body: &str) -> (u32, u32) {

@@ -15,7 +15,7 @@ fn run(name: &str, args: &[&str], env: &[(&str, &str)]) -> (i32, String) {
         status,
         stdout,
         stderr,
-    } = Command::new(env!("CARGO_BIN_EXE_godot-toolkit"))
+    } = Command::new(env!("CARGO_BIN_EXE_gdtoolkit"))
         .arg(&project)
         .args(args)
         .envs(env.iter().copied())
@@ -43,8 +43,8 @@ fn defaults_are_15_and_10() {
 #[test]
 fn flags_set_the_threshold_and_disable_shaders() {
     let env = [
-        ("GODOT_TOOLKIT_COGNITIVE_THRESHOLD", "0"),
-        ("GODOT_TOOLKIT_SHADER_ANALYSIS", "false"),
+        ("GDTOOLKIT_COGNITIVE_THRESHOLD", "0"),
+        ("GDTOOLKIT_SHADER_ANALYSIS", "false"),
     ];
     let (code, output) = run("flags", &[], &env);
     assert_eq!(code, 1);
@@ -56,7 +56,7 @@ fn flags_set_the_threshold_and_disable_shaders() {
 
 #[test]
 fn arguments_beat_flags() {
-    let env = [("GODOT_TOOLKIT_COGNITIVE_THRESHOLD", "0")];
+    let env = [("GDTOOLKIT_COGNITIVE_THRESHOLD", "0")];
     assert_eq!(run("arguments", &["--max-cognitive", "1"], &env).0, 0);
 }
 
@@ -65,7 +65,7 @@ fn malformed_flag_is_an_error() {
     let (code, output) = run(
         "malformed",
         &[],
-        &[("GODOT_TOOLKIT_COGNITIVE_THRESHOLD", "many")],
+        &[("GDTOOLKIT_COGNITIVE_THRESHOLD", "many")],
     );
     assert_eq!(code, 2);
     assert!(output.contains("cognitive-threshold"), "{output}");
