@@ -55,6 +55,12 @@ fn flags_set_the_threshold_and_disable_shaders() {
 }
 
 #[test]
+fn failures_list_only_the_exceeded_metrics() {
+    let (_, output) = run("exceeded", &["--max-cognitive", "0"], &[]);
+    assert!(output.contains("FAIL f cognitive=1/0\n"), "{output}");
+}
+
+#[test]
 fn arguments_beat_flags() {
     let env = [("GDTOOLKIT_COGNITIVE_THRESHOLD", "0")];
     assert_eq!(run("arguments", &["--max-cognitive", "1"], &env).0, 0);

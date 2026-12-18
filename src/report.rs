@@ -58,8 +58,13 @@ impl Report {
         self.accepted += usize::from(accepted);
         if failed || self.show_all {
             let status = line::status(failed, accepted);
-            self.lines
-                .push(line::describe(path, function, &allowed, status));
+            self.lines.push(line::describe(
+                path,
+                function,
+                &allowed,
+                status,
+                self.show_all,
+            ));
         }
     }
 

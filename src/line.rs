@@ -12,10 +12,20 @@ pub fn status(failed: bool, accepted: bool) -> &'static str {
     }
 }
 
-pub fn describe(path: &Path, function: &Function, allowed: &Limits, status: &str) -> String {
+/// Lists the exceeded metrics, or all of them with `show_all`.
+pub fn describe(
+    path: &Path,
+    function: &Function,
+    allowed: &Limits,
+    status: &str,
+    show_all: bool,
+) -> String {
     let Function { name, line, scores } = function;
     let mut text = format!("{}:{line}: {status} {name}", path.display());
-    for (metric, score) in scores {
+    for (metric, score) in scores
+        .iter()
+        .filter(|(m, s)| show_all || **s > allowed.get(**m))
+    {
         text += &format!(" {}={score}/{}", metric.name(), allowed.get(*metric));
     }
     text
