@@ -1,4 +1,4 @@
-use gdtoolkit::{analysis::analyze, language::Language};
+use gdtoolkit::{analysis::analyze, language::Language, metric::Metric};
 
 /// (cognitive, cyclomatic) of a shader function with the given body.
 fn measure(body: &str) -> (u32, u32) {
@@ -9,7 +9,10 @@ fn measure(body: &str) -> (u32, u32) {
         panic!("expected one function")
     };
     assert_eq!((function.name.as_str(), function.line), ("fragment", 2));
-    (function.cognitive, function.cyclomatic)
+    (
+        function.scores[&Metric::Cognitive],
+        function.scores[&Metric::Cyclomatic],
+    )
 }
 
 #[test]

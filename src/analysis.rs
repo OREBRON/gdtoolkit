@@ -2,15 +2,14 @@ use std::{fs, path::Path};
 
 use anyhow::{Context, Result};
 
-use crate::{collect, language::Language, parse::parse};
+use crate::{collect, language::Language, metric::Scores, parse::parse};
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct Function {
     /// Unique within its file, e.g. `Inner.method` or `health.<set>`
     pub name: String,
     pub line: usize,
-    pub cognitive: u32,
-    pub cyclomatic: u32,
+    pub scores: Scores,
 }
 
 pub struct Analysis {

@@ -8,21 +8,24 @@ use anyhow::{Context, Result, anyhow};
 use open_feature::{Client, EvaluationErrorCode, EvaluationResult, OpenFeature};
 use open_feature_env_var::EnvVarProvider;
 
-const COGNITIVE_THRESHOLD: i64 = 15;
-const CYCLOMATIC_THRESHOLD: i64 = 10;
+use crate::{
+    limits::Limits,
+    metric::{Metric, Scores},
+};
 
 pub struct Flags {
-    pub cognitive_threshold: u32,
-    pub cyclomatic_threshold: u32,
+    pub limits: Limits,
     pub shader_analysis: bool,
 }
 
 pub async fn load() -> Result<Flags> {
     let client = client().await;
+    let mut limits = Scores::new();
+    for metric in Metric::ALL {
+        limits.insert(metric, limit(&client, metric).await?);
+    }
     Ok(Flags {
-        cognitive_threshold: threshold(&client, "cognitive-threshold", COGNITIVE_THRESHOLD).await?,
-        cyclomatic_threshold: threshold(&client, "cyclomatic-threshold", CYCLOMATIC_THRESHOLD)
-            .await?,
+        limits: Limits::new(limits),
         shader_analysis: shader_analysis(&client).await?,
     })
 }
@@ -38,7 +41,9 @@ fn env_name(key: &str) -> Cow<'_, str> {
     format!("GDTOOLKIT_{}", key.replace('-', "_").to_uppercase()).into()
 }
 
-async fn threshold(client: &Client, key: &str, default: i64) -> Result<u32> {
+async fn limit(client: &Client, metric: Metric) -> Result<u32> {
+    let key = &format!("{}-threshold", metric.name());
+    let default = metric.default_limit().into();
     let value = or_default(key, client.get_int_value(key, None, None).await, default)?;
     u32::try_from(value).with_context(|| format!("flag `{key}` is out of range: {value}"))
 }

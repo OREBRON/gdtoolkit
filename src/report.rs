@@ -8,6 +8,7 @@ use crate::{
     baseline::Known,
     limits::Limits,
     line,
+    metric::Scores,
 };
 
 pub struct Report {
@@ -44,21 +45,21 @@ impl Report {
         }
         for function in &analysis.functions {
             let recorded = known.get(&function.name);
-            self.add_function(path, function, recorded.copied());
+            self.add_function(path, function, recorded);
         }
     }
 
-    fn add_function(&mut self, path: &Path, function: &Function, recorded: Option<Limits>) {
-        let allowed = recorded.map_or(self.limits, |r| self.limits.relaxed_to(r));
-        let failed = allowed.exceeded_by(function);
-        let accepted = !failed && self.limits.exceeded_by(function);
+    fn add_function(&mut self, path: &Path, function: &Function, recorded: Option<&Scores>) {
+        let allowed = self.limits.relaxed_to(recorded.unwrap_or(&Scores::new()));
+        let failed = allowed.exceeded_by(&function.scores);
+        let accepted = !failed && self.limits.exceeded_by(&function.scores);
         self.functions += 1;
         self.violations += usize::from(failed);
         self.accepted += usize::from(accepted);
         if failed || self.show_all {
             let status = line::status(failed, accepted);
             self.lines
-                .push(line::describe(path, function, allowed, status));
+                .push(line::describe(path, function, &allowed, status));
         }
     }
 

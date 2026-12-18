@@ -2,7 +2,13 @@ use std::collections::HashMap;
 
 use tree_sitter::Node;
 
-use crate::{analysis::Function, cognitive, cyclomatic, rules::Rules, tree::children};
+use crate::{
+    analysis::Function,
+    cognitive, cyclomatic,
+    metric::{Metric, Scores},
+    rules::Rules,
+    tree::children,
+};
 
 /// Measures the outermost functions; lambdas inside them count toward their owner.
 pub fn functions(root: Node, source: &str, rules: &dyn Rules) -> Vec<Function> {
@@ -44,9 +50,19 @@ impl Collector<'_> {
         self.found.push(Function {
             name: [&self.scopes[..], &[name]].concat().join("."),
             line: node.start_position().row + 1,
-            cognitive: cognitive::measure(node, name, self.source, self.rules),
-            cyclomatic: cyclomatic::measure(node, self.source, self.rules),
+            scores: self.scores(node, name),
         });
+    }
+
+    fn scores(&self, node: Node, name: &str) -> Scores {
+        let (source, rules) = (self.source, self.rules);
+        Scores::from([
+            (
+                Metric::Cognitive,
+                cognitive::measure(node, name, source, rules),
+            ),
+            (Metric::Cyclomatic, cyclomatic::measure(node, source, rules)),
+        ])
     }
 }
 

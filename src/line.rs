@@ -12,15 +12,11 @@ pub fn status(failed: bool, accepted: bool) -> &'static str {
     }
 }
 
-pub fn describe(path: &Path, function: &Function, allowed: Limits, status: &str) -> String {
-    format!(
-        "{}:{}: {status} {} cognitive={}/{} cyclomatic={}/{}",
-        path.display(),
-        function.line,
-        function.name,
-        function.cognitive,
-        allowed.cognitive,
-        function.cyclomatic,
-        allowed.cyclomatic,
-    )
+pub fn describe(path: &Path, function: &Function, allowed: &Limits, status: &str) -> String {
+    let Function { name, line, scores } = function;
+    let mut text = format!("{}:{line}: {status} {name}", path.display());
+    for (metric, score) in scores {
+        text += &format!(" {}={score}/{}", metric.name(), allowed.get(*metric));
+    }
+    text
 }

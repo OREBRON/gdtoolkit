@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 use clap::Parser;
 
-use crate::{flags::Flags, limits::Limits};
+use crate::{flags::Flags, limits::Limits, metric::Metric};
 
 /// Measure the complexity of GDScript and Godot shader functions.
 #[derive(Parser)]
@@ -36,9 +36,13 @@ pub struct Cli {
 impl Cli {
     /// Command line first, then feature flags.
     pub fn limits(&self, flags: &Flags) -> Limits {
-        Limits {
-            cognitive: self.max_cognitive.unwrap_or(flags.cognitive_threshold),
-            cyclomatic: self.max_cyclomatic.unwrap_or(flags.cyclomatic_threshold),
-        }
+        let chosen = [
+            (Metric::Cognitive, self.max_cognitive),
+            (Metric::Cyclomatic, self.max_cyclomatic),
+        ];
+        let limit = |(metric, value): (Metric, Option<u32>)| {
+            (metric, value.unwrap_or(flags.limits.get(metric)))
+        };
+        Limits::new(chosen.into_iter().map(limit).collect())
     }
 }

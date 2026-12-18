@@ -1,32 +1,30 @@
-use serde::{Deserialize, Serialize};
+use crate::metric::{Metric, Scores};
 
-use crate::analysis::Function;
-
-/// The highest complexity a function may have.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Limits {
-    pub cognitive: u32,
-    pub cyclomatic: u32,
-}
+/// The highest score allowed for each metric.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Limits(Scores);
 
 impl Limits {
-    /// The tightest limits that `function` still meets.
-    pub fn reached_by(function: &Function) -> Self {
-        Self {
-            cognitive: function.cognitive,
-            cyclomatic: function.cyclomatic,
-        }
+    pub fn new(scores: Scores) -> Self {
+        Self(scores)
     }
 
-    pub fn exceeded_by(&self, function: &Function) -> bool {
-        function.cognitive > self.cognitive || function.cyclomatic > self.cyclomatic
+    pub fn get(&self, metric: Metric) -> u32 {
+        self.0.get(&metric).copied().unwrap_or(u32::MAX)
     }
 
-    /// The looser of both limits, metric by metric.
-    pub fn relaxed_to(self, other: Self) -> Self {
-        Self {
-            cognitive: self.cognitive.max(other.cognitive),
-            cyclomatic: self.cyclomatic.max(other.cyclomatic),
+    pub fn exceeded_by(&self, scores: &Scores) -> bool {
+        scores
+            .iter()
+            .any(|(metric, score)| *score > self.get(*metric))
+    }
+
+    /// Raises each limit to the given score where that is higher.
+    pub fn relaxed_to(&self, scores: &Scores) -> Self {
+        let mut relaxed = self.clone();
+        for (metric, limit) in &mut relaxed.0 {
+            *limit = scores.get(metric).copied().unwrap_or(0).max(*limit);
         }
+        relaxed
     }
 }

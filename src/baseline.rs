@@ -1,4 +1,4 @@
-//! Known violations, stored as JSON: file -> function -> complexity.
+//! Known violations, stored as JSON: file -> function -> metric -> score.
 
 use std::{
     collections::BTreeMap,
@@ -8,10 +8,10 @@ use std::{
 
 use anyhow::{Context, Result};
 
-use crate::{analysis::Analysis, limits::Limits};
+use crate::{analysis::Analysis, limits::Limits, metric::Scores};
 
-/// The complexity recorded for each function of a file
-pub type Known = BTreeMap<String, Limits>;
+/// The scores recorded for each function of a file
+pub type Known = BTreeMap<String, Scores>;
 
 pub struct Baseline {
     /// Paths are stored relative to the folder of the baseline file.
@@ -45,10 +45,13 @@ impl Baseline {
     }
 
     /// Adds the functions of `path` that exceed `limits`.
-    pub fn record(&mut self, path: &Path, analysis: &Analysis, limits: Limits) -> Result<()> {
-        let over_limit = analysis.functions.iter().filter(|f| limits.exceeded_by(f));
+    pub fn record(&mut self, path: &Path, analysis: &Analysis, limits: &Limits) -> Result<()> {
+        let over_limit = analysis
+            .functions
+            .iter()
+            .filter(|f| limits.exceeded_by(&f.scores));
         let known: Known = over_limit
-            .map(|f| (f.name.clone(), Limits::reached_by(f)))
+            .map(|f| (f.name.clone(), f.scores.clone()))
             .collect();
         if !known.is_empty() {
             self.files.insert(self.key(path)?, known);

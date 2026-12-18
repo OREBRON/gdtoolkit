@@ -35,12 +35,12 @@ async fn run(cli: Cli) -> Result<bool> {
         .map(|(path, language)| Ok((analysis::analyze_file(&path, language)?, path)))
         .collect::<Result<Vec<_>>>()?;
     match &cli.write_baseline {
-        Some(file) => write_baseline(file, &analyses, limits),
+        Some(file) => write_baseline(file, &analyses, &limits),
         None => check(&cli, &analyses, limits),
     }
 }
 
-fn write_baseline(file: &Path, analyses: &[(Analysis, PathBuf)], limits: Limits) -> Result<bool> {
+fn write_baseline(file: &Path, analyses: &[(Analysis, PathBuf)], limits: &Limits) -> Result<bool> {
     let mut baseline = Baseline::new(file)?;
     for (analysis, path) in analyses {
         baseline.record(path, analysis, limits)?;

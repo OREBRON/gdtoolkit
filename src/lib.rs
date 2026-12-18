@@ -12,6 +12,7 @@ pub mod language;
 pub mod limits;
 mod line;
 mod logical;
+pub mod metric;
 mod parse;
 mod recursion;
 pub mod report;

@@ -1,4 +1,15 @@
-use gdtoolkit::{analysis::analyze, language::Language};
+use gdtoolkit::{
+    analysis::{Function, analyze},
+    language::Language,
+    metric::Metric,
+};
+
+fn scores(function: &Function) -> (u32, u32) {
+    (
+        function.scores[&Metric::Cognitive],
+        function.scores[&Metric::Cyclomatic],
+    )
+}
 
 /// (cognitive, cyclomatic) of a function `f` with the given body.
 fn measure(body: &str) -> (u32, u32) {
@@ -8,7 +19,7 @@ fn measure(body: &str) -> (u32, u32) {
     let [function] = &analysis.functions[..] else {
         panic!("expected one function")
     };
-    (function.cognitive, function.cyclomatic)
+    scores(function)
 }
 
 #[test]
@@ -75,7 +86,7 @@ fn comments_do_not_cut_the_function_short() {
     );
     let source = "func f(a):\n\t# note\n#old\n#region r\n\tif a == \"#\":\n\t\tpass\n#endregion\n";
     let functions = analyze(source, Language::GdScript).unwrap().functions;
-    assert_eq!((functions.len(), functions[0].cognitive), (1, 1));
+    assert_eq!((functions.len(), scores(&functions[0]).0), (1, 1));
 }
 
 #[test]
@@ -86,7 +97,7 @@ fn accessors_constructors_and_inner_classes_are_measured() {
     let found: Vec<_> = analysis
         .functions
         .iter()
-        .map(|f| (f.name.as_str(), f.line, f.cognitive))
+        .map(|f| (f.name.as_str(), f.line, scores(f).0))
         .collect();
     assert_eq!(
         found,
@@ -106,5 +117,5 @@ fn names_are_unique_within_a_file() {
     let functions = analyze(source, Language::GdScript).unwrap().functions;
     let names: Vec<_> = functions.iter().map(|f| f.name.as_str()).collect();
     assert_eq!(names, ["a.<lambda>", "a.<lambda>#2", "B.C.g", "g"]);
-    assert_eq!(functions[2].cognitive, 1, "recursion uses the plain name");
+    assert_eq!(scores(&functions[2]).0, 1, "recursion uses the plain name");
 }
