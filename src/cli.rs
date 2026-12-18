@@ -24,8 +24,12 @@ pub struct Cli {
     #[arg(long)]
     pub all: bool,
 
-    /// Record the functions over a limit in FILE instead of failing on them
+    /// Fail only on functions that are new or worse than in FILE
     #[arg(long, value_name = "FILE")]
+    pub baseline: Option<PathBuf>,
+
+    /// Record the functions over a limit in FILE instead of failing on them
+    #[arg(long, value_name = "FILE", conflicts_with = "baseline")]
     pub write_baseline: Option<PathBuf>,
 }
 

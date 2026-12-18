@@ -53,3 +53,62 @@ fn files_outside_the_baseline_folder_are_rejected() {
     assert_eq!(code, 2);
     assert!(output.contains("outside the baseline folder"), "{output}");
 }
+
+/// Records `before`, then checks `after` against it.
+fn compare(name: &str, before: &str, after: &str) -> (i32, String) {
+    let folder = project(name, before);
+    assert_eq!(run(&folder, &["--write-baseline", "known.json"]).0, 0);
+    project(name, after);
+    run(&folder, &["--baseline", "known.json"])
+}
+
+#[test]
+fn unchanged_violations_pass_even_when_they_move() {
+    let after = function("good", 1) + &function("bad", 3);
+    let (code, output) = compare("unchanged", &function("bad", 3), &after);
+    let summary = "1 files, 2 functions, 0 over the limit, 1 accepted by the baseline\n";
+    assert_eq!((code, output.as_str()), (0, summary));
+}
+
+#[test]
+fn worse_functions_fail() {
+    let (code, output) = compare("worse", &function("bad", 3), &function("bad", 4));
+    assert_eq!(code, 1);
+    assert!(output.contains("FAIL bad cognitive=4/3"), "{output}");
+}
+
+#[test]
+fn new_violations_fail() {
+    let after = function("bad", 3) + &function("new", 2);
+    let (code, output) = compare("new", &function("bad", 3), &after);
+    assert_eq!(code, 1);
+    assert!(output.contains("FAIL new cognitive=2/1"), "{output}");
+    assert!(!output.contains("FAIL bad"), "{output}");
+}
+
+#[test]
+fn improved_functions_pass() {
+    assert_eq!(
+        compare("improved", &function("bad", 3), &function("bad", 2)).0,
+        0
+    );
+}
+
+#[test]
+fn the_working_directory_does_not_matter() {
+    let folder = project("directory", &function("bad", 3));
+    assert_eq!(run(&folder, &["--write-baseline", "known.json"]).0, 0);
+    let (code, output) = run(
+        &folder.join("src"),
+        &["a.gd", "--baseline", "../known.json"],
+    );
+    assert_eq!(code, 0, "{output}");
+}
+
+#[test]
+fn missing_or_broken_baselines_are_errors() {
+    let folder = project("broken", &function("bad", 3));
+    fs::write(folder.join("broken.json"), "{").unwrap();
+    assert_eq!(run(&folder, &["--baseline", "missing.json"]).0, 2);
+    assert_eq!(run(&folder, &["--baseline", "broken.json"]).0, 2);
+}

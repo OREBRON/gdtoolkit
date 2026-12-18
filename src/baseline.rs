@@ -28,6 +28,17 @@ impl Baseline {
         })
     }
 
+    pub fn load(file: &Path) -> Result<Self> {
+        let json = fs::read_to_string(file)
+            .with_context(|| format!("cannot read baseline {}", file.display()))?;
+        let files = serde_json::from_str(&json)
+            .with_context(|| format!("invalid baseline {}", file.display()))?;
+        Ok(Self {
+            files,
+            ..Self::new(file)?
+        })
+    }
+
     pub fn save(&self, file: &Path) -> Result<()> {
         let json = serde_json::to_string_pretty(&self.files)? + "\n";
         fs::write(file, json).with_context(|| format!("cannot write {}", file.display()))
@@ -43,6 +54,15 @@ impl Baseline {
             self.files.insert(self.key(path)?, known);
         }
         Ok(())
+    }
+
+    /// The functions recorded for `path`
+    pub fn known(&self, path: &Path) -> Result<Known> {
+        Ok(self
+            .files
+            .get(&self.key(path)?)
+            .cloned()
+            .unwrap_or_default())
     }
 
     /// The number of recorded functions

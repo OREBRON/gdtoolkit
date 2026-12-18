@@ -36,7 +36,7 @@ async fn run(cli: Cli) -> Result<bool> {
         .collect::<Result<Vec<_>>>()?;
     match &cli.write_baseline {
         Some(file) => write_baseline(file, &analyses, limits),
-        None => Ok(check(&analyses, limits, cli.all)),
+        None => check(&cli, &analyses, limits),
     }
 }
 
@@ -54,11 +54,13 @@ fn write_baseline(file: &Path, analyses: &[(Analysis, PathBuf)], limits: Limits)
     Ok(true)
 }
 
-fn check(analyses: &[(Analysis, PathBuf)], limits: Limits, show_all: bool) -> bool {
-    let mut report = Report::new(limits, show_all);
+fn check(cli: &Cli, analyses: &[(Analysis, PathBuf)], limits: Limits) -> Result<bool> {
+    let baseline = cli.baseline.as_deref().map(Baseline::load).transpose()?;
+    let mut report = Report::new(limits, cli.all);
     for (analysis, path) in analyses {
-        report.add(path, analysis);
+        let known = baseline.as_ref().map(|b| b.known(path)).transpose()?;
+        report.add(path, analysis, &known.unwrap_or_default());
     }
     print!("{report}");
-    report.passed()
+    Ok(report.passed())
 }

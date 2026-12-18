@@ -10,6 +10,7 @@ pub mod files;
 pub mod flags;
 pub mod language;
 pub mod limits;
+mod line;
 mod logical;
 mod parse;
 mod recursion;
