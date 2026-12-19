@@ -6,6 +6,7 @@ use crate::{
     analysis::Function,
     cognitive, cyclomatic, lines,
     metric::{Metric, Scores},
+    parameters,
     rules::Rules,
     tree::{children, text},
 };
@@ -63,6 +64,7 @@ impl Collector<'_> {
             ),
             (Metric::Cyclomatic, cyclomatic::measure(node, source, rules)),
             (Metric::FunctionLines, lines::of_code(text(node, source))),
+            (Metric::Parameters, parameters::count(node)),
         ])
     }
 }

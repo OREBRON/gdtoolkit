@@ -10,18 +10,26 @@ pub enum Metric {
     Cyclomatic,
     /// Lines of code, without blank lines and comments
     FunctionLines,
+    /// Declared parameters
+    Parameters,
 }
 
 pub type Scores = BTreeMap<Metric, u32>;
 
 impl Metric {
-    pub const ALL: [Self; 3] = [Self::Cognitive, Self::Cyclomatic, Self::FunctionLines];
+    pub const ALL: [Self; 4] = [
+        Self::Cognitive,
+        Self::Cyclomatic,
+        Self::FunctionLines,
+        Self::Parameters,
+    ];
 
     pub fn name(self) -> &'static str {
         match self {
             Self::Cognitive => "cognitive",
             Self::Cyclomatic => "cyclomatic",
             Self::FunctionLines => "function-lines",
+            Self::Parameters => "parameters",
         }
     }
 
@@ -30,6 +38,7 @@ impl Metric {
             Self::Cognitive => 15,
             Self::Cyclomatic => 10,
             Self::FunctionLines => 50,
+            Self::Parameters => 5,
         }
     }
 }
