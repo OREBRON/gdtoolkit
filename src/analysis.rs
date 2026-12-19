@@ -4,8 +4,9 @@ use anyhow::{Context, Result};
 
 use crate::{collect, language::Language, metric::Scores, parse::parse};
 
+/// Something that is measured and reported
 #[derive(Debug, PartialEq, Eq)]
-pub struct Function {
+pub struct Entry {
     /// Unique within its file, e.g. `Inner.method` or `health.<set>`
     pub name: String,
     pub line: usize,
@@ -13,7 +14,7 @@ pub struct Function {
 }
 
 pub struct Analysis {
-    pub functions: Vec<Function>,
+    pub functions: Vec<Entry>,
     /// The parser recovered from errors, so the numbers may be off.
     pub has_syntax_errors: bool,
 }

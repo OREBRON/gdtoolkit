@@ -1,10 +1,10 @@
 use gdtoolkit::{
-    analysis::{Function, analyze},
+    analysis::{Entry, analyze},
     language::Language,
     metric::Metric,
 };
 
-fn scores(function: &Function) -> (u32, u32) {
+fn scores(function: &Entry) -> (u32, u32) {
     (
         function.scores[&Metric::Cognitive],
         function.scores[&Metric::Cyclomatic],

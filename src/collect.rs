@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use tree_sitter::Node;
 
 use crate::{
-    analysis::Function,
+    analysis::Entry,
     cognitive, cyclomatic, lines,
     metric::{Metric, Scores},
     nesting, parameters,
@@ -12,7 +12,7 @@ use crate::{
 };
 
 /// Measures the outermost functions; lambdas inside them count toward their owner.
-pub fn functions(root: Node, source: &str, rules: &dyn Rules) -> Vec<Function> {
+pub fn functions(root: Node, source: &str, rules: &dyn Rules) -> Vec<Entry> {
     let mut collector = Collector {
         source,
         rules,
@@ -29,7 +29,7 @@ struct Collector<'a> {
     rules: &'a dyn Rules,
     /// Names of the classes and variables around the current node
     scopes: Vec<&'a str>,
-    found: Vec<Function>,
+    found: Vec<Entry>,
 }
 
 impl Collector<'_> {
@@ -48,7 +48,7 @@ impl Collector<'_> {
     }
 
     fn measure(&mut self, node: Node, name: &str) {
-        self.found.push(Function {
+        self.found.push(Entry {
             name: [&self.scopes[..], &[name]].concat().join("."),
             line: node.start_position().row + 1,
             scores: self.scores(node, name),
@@ -71,13 +71,13 @@ impl Collector<'_> {
 }
 
 /// Makes repeated names unique: `x`, `x#2`, `x#3`.
-fn number_duplicates(functions: &mut [Function]) {
+fn number_duplicates(entries: &mut [Entry]) {
     let mut seen = HashMap::new();
-    for function in functions {
-        let count = seen.entry(function.name.clone()).or_insert(0);
+    for entry in entries {
+        let count = seen.entry(entry.name.clone()).or_insert(0);
         *count += 1;
         if *count > 1 {
-            function.name = format!("{}#{count}", function.name);
+            entry.name = format!("{}#{count}", entry.name);
         }
     }
 }

@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use crate::{analysis::Function, limits::Limits};
+use crate::{analysis::Entry, limits::Limits};
 
 pub fn status(failed: bool, accepted: bool) -> &'static str {
     match (failed, accepted) {
@@ -15,12 +15,12 @@ pub fn status(failed: bool, accepted: bool) -> &'static str {
 /// Lists the exceeded metrics, or all of them with `show_all`.
 pub fn describe(
     path: &Path,
-    function: &Function,
+    entry: &Entry,
     allowed: &Limits,
     status: &str,
     show_all: bool,
 ) -> String {
-    let Function { name, line, scores } = function;
+    let Entry { name, line, scores } = entry;
     let mut text = format!("{}:{line}: {status} {name}", path.display());
     for (metric, score) in scores
         .iter()

@@ -4,7 +4,7 @@ use std::{
 };
 
 use crate::{
-    analysis::{Analysis, Function},
+    analysis::{Analysis, Entry},
     baseline::Known,
     limits::Limits,
     line,
@@ -43,28 +43,23 @@ impl Report {
                 path.display()
             ));
         }
-        for function in &analysis.functions {
-            let recorded = known.get(&function.name);
-            self.add_function(path, function, recorded);
+        for entry in &analysis.functions {
+            let recorded = known.get(&entry.name);
+            self.add_entry(path, entry, recorded);
         }
     }
 
-    fn add_function(&mut self, path: &Path, function: &Function, recorded: Option<&Scores>) {
+    fn add_entry(&mut self, path: &Path, entry: &Entry, recorded: Option<&Scores>) {
         let allowed = self.limits.relaxed_to(recorded.unwrap_or(&Scores::new()));
-        let failed = allowed.exceeded_by(&function.scores);
-        let accepted = !failed && self.limits.exceeded_by(&function.scores);
+        let failed = allowed.exceeded_by(&entry.scores);
+        let accepted = !failed && self.limits.exceeded_by(&entry.scores);
         self.functions += 1;
         self.violations += usize::from(failed);
         self.accepted += usize::from(accepted);
         if failed || self.show_all {
             let status = line::status(failed, accepted);
-            self.lines.push(line::describe(
-                path,
-                function,
-                &allowed,
-                status,
-                self.show_all,
-            ));
+            self.lines
+                .push(line::describe(path, entry, &allowed, status, self.show_all));
         }
     }
 

@@ -1,10 +1,10 @@
 use gdtoolkit::{
-    analysis::{Function, analyze},
+    analysis::{Entry, analyze},
     language::Language,
     metric::Metric,
 };
 
-fn first(source: &str, language: Language) -> Function {
+fn first(source: &str, language: Language) -> Entry {
     let analysis = analyze(source, language).unwrap();
     assert!(!analysis.has_syntax_errors, "{source}");
     analysis.functions.into_iter().next().unwrap()
