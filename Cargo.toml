@@ -2,7 +2,9 @@
 name = "gdtoolkit"
 version = "0.1.0"
 edition = "2024"
-description = "Cognitive and cyclomatic complexity checker for GDScript and Godot shaders"
+authors = ["Ozan Yıldız"]
+repository = "https://github.com/OREBRON/gdtoolkit"
+description = "Complexity and size checker for GDScript and Godot shaders"
 
 [dependencies]
 anyhow = "1"

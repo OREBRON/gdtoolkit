@@ -4,6 +4,12 @@ use clap::{Parser, ValueEnum};
 
 use crate::{flags::Flags, limits::Limits, metric::Metric};
 
+const DETAILS: &str = concat!(
+    env!("CARGO_PKG_VERSION"),
+    "\nCompany: OREBRON\nAuthor: ",
+    env!("CARGO_PKG_AUTHORS"),
+);
+
 #[derive(Clone, Copy, ValueEnum)]
 pub enum Format {
     Text,
@@ -12,7 +18,7 @@ pub enum Format {
 
 /// Measure the complexity and size of GDScript and Godot shader code.
 #[derive(Parser)]
-#[command(version)]
+#[command(version, long_version = DETAILS)]
 pub struct Cli {
     /// Files or directories to analyze
     #[arg(default_value = ".")]

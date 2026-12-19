@@ -93,6 +93,13 @@ fn json_carries_the_same_findings() {
 }
 
 #[test]
+fn version_names_the_company_and_author() {
+    let (code, output) = run("version", &["--version"], &[]);
+    let expected = "gdtoolkit 0.1.0\nCompany: OREBRON\nAuthor: Ozan Yıldız\n";
+    assert_eq!((code, output.as_str()), (0, expected));
+}
+
+#[test]
 fn arguments_beat_flags() {
     let env = [("GDTOOLKIT_COGNITIVE_THRESHOLD", "0")];
     assert_eq!(run("arguments", &["--max-cognitive", "1"], &env).0, 0);

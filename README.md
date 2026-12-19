@@ -123,3 +123,9 @@ cargo clippy --all-targets
 ```
 
 Projenin kendi kodu için sınırlar `clippy.toml` içindedir.
+
+## Künye
+
+- **Sürüm:** 0.1.0
+- **Şirket:** OREBRON
+- **Yazar:** Ozan Yıldız
