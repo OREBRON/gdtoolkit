@@ -40,3 +40,31 @@ fn every_kind_of_parameter_counts() {
     assert_eq!(shader(source, Metric::Parameters), 2);
     assert_eq!(shader("void f() { }\n", Metric::Parameters), 0);
 }
+
+#[test]
+fn nesting_is_the_deepest_block() {
+    let depth = |body: &str| gd(&format!("func f(a):\n\t{body}\n"), Metric::Nesting);
+    assert_eq!(depth("return 1 if a else (2 if a else 3)"), 0);
+    assert_eq!(depth("if a:\n\t\tpass\n\telif a:\n\t\tpass"), 1);
+    assert_eq!(
+        depth("if a:\n\t\tfor i in a:\n\t\t\tpass\n\tif a:\n\t\tpass"),
+        2
+    );
+    assert_eq!(depth("match a:\n\t\t1:\n\t\t\tif a:\n\t\t\t\tpass"), 2);
+    assert_eq!(depth("a.map(func(x):\n\t\tif x:\n\t\t\tpass\n\t)"), 2);
+}
+
+#[test]
+fn shader_nesting_is_the_deepest_block() {
+    let depth = |body: &str| shader(&format!("void f() {{ {body} }}\n"), Metric::Nesting);
+    let head = "for (int i = 0; i < 3; i++)";
+    assert_eq!(depth("x = a ? 1.0 : 2.0;"), 0);
+    assert_eq!(
+        depth("if (a) { x = 1; } else if (b) { x = 2; } else { x = 3; }"),
+        1
+    );
+    assert_eq!(
+        depth(&format!("{head} {{ {head} {{ if (a) {{ x = 1; }} }} }}")),
+        3
+    );
+}

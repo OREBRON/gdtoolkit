@@ -28,6 +28,10 @@ pub struct Cli {
     #[arg(long)]
     max_parameters: Option<u32>,
 
+    /// Deepest nesting allowed in a function (overrides the feature flag)
+    #[arg(long)]
+    max_nesting: Option<u32>,
+
     /// List every function, not only those over a limit
     #[arg(long)]
     pub all: bool,
@@ -49,6 +53,7 @@ impl Cli {
             (Metric::Cyclomatic, self.max_cyclomatic),
             (Metric::FunctionLines, self.max_function_lines),
             (Metric::Parameters, self.max_parameters),
+            (Metric::Nesting, self.max_nesting),
         ];
         let limit = |(metric, value): (Metric, Option<u32>)| {
             (metric, value.unwrap_or(flags.limits.get(metric)))

@@ -11,8 +11,8 @@ impl Rules for Shader {
     fn role(&self, node: Node, _source: &str) -> Role {
         match node.kind() {
             "if_statement" if is_else_if(node) => Role::ElseIf,
-            "if_statement" | "for_statement" | "while_statement" | "do_statement"
-            | "ternary_expression" => Role::Branch,
+            "if_statement" | "for_statement" | "while_statement" | "do_statement" => Role::Branch,
+            "ternary_expression" => Role::Ternary,
             "switch_statement" => Role::Switch,
             "else_clause" if !holds_else_if(node) => Role::Else,
             "case_statement" if node.child_by_field_name("value").is_some() => Role::Case,

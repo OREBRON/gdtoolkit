@@ -14,6 +14,7 @@ mod line;
 mod lines;
 mod logical;
 pub mod metric;
+mod nesting;
 mod parameters;
 mod parse;
 mod recursion;

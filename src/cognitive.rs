@@ -18,7 +18,7 @@ pub fn measure(unit: Node, name: &str, source: &str, rules: &dyn Rules) -> u32 {
 
 fn walk(node: Node, nesting: u32, source: &str, rules: &dyn Rules) -> u32 {
     let own = match rules.role(node, source) {
-        Role::Branch | Role::Switch => 1 + nesting,
+        Role::Branch | Role::Ternary | Role::Switch => 1 + nesting,
         Role::ElseIf | Role::Else => 1,
         Role::Case | Role::Plain => logical::sequences(node),
     };

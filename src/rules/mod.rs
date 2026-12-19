@@ -9,8 +9,9 @@ use crate::tree::Field;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Role {
-    /// `if`, loops and ternaries
+    /// `if` and loops
     Branch,
+    Ternary,
     /// `match` and `switch`
     Switch,
     ElseIf,

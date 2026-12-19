@@ -8,9 +8,8 @@ pub struct GdScript;
 impl Rules for GdScript {
     fn role(&self, node: Node, source: &str) -> Role {
         match node.kind() {
-            "if_statement" | "for_statement" | "while_statement" | "conditional_expression" => {
-                Role::Branch
-            }
+            "if_statement" | "for_statement" | "while_statement" => Role::Branch,
+            "conditional_expression" => Role::Ternary,
             "match_statement" => Role::Switch,
             "elif_clause" => Role::ElseIf,
             "else_clause" => Role::Else,

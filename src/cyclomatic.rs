@@ -14,7 +14,7 @@ pub fn measure(unit: Node, source: &str, rules: &dyn Rules) -> u32 {
 
 fn decisions(node: Node, source: &str, rules: &dyn Rules) -> u32 {
     let own = match rules.role(node, source) {
-        Role::Branch | Role::ElseIf | Role::Case => 1,
+        Role::Branch | Role::Ternary | Role::ElseIf | Role::Case => 1,
         Role::Switch | Role::Else => 0,
         Role::Plain => logical::operator(node).is_some().into(),
     };
