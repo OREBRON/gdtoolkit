@@ -66,6 +66,33 @@ fn failures_list_only_the_exceeded_metrics() {
 }
 
 #[test]
+fn json_carries_the_same_findings() {
+    let args = [
+        "--format",
+        "json",
+        "--max-cognitive",
+        "0",
+        "--max-nesting",
+        "7",
+    ];
+    let (code, output) = run("json", &args, &[("GDTOOLKIT_SHADER_ANALYSIS", "false")]);
+    let json: serde_json::Value = serde_json::from_str(&output).unwrap();
+    assert_eq!((code, &json["passed"]), (1, &false.into()));
+    let summary = serde_json::json!({"files": 1, "functions": 1, "failed": 1, "accepted": 0});
+    assert_eq!(json["summary"], summary);
+    assert_eq!(json["limits"]["nesting"], 7);
+    let finding = &json["findings"][0];
+    assert!(finding["path"].as_str().unwrap().ends_with("a.gd"));
+    assert_eq!(
+        (&finding["line"], &finding["name"]),
+        (&1.into(), &"f".into())
+    );
+    assert_eq!(finding["status"], "failed");
+    let cognitive = serde_json::json!({"score": 1, "limit": 0, "exceeded": true});
+    assert_eq!(finding["metrics"]["cognitive"], cognitive);
+}
+
+#[test]
 fn arguments_beat_flags() {
     let env = [("GDTOOLKIT_COGNITIVE_THRESHOLD", "0")];
     assert_eq!(run("arguments", &["--max-cognitive", "1"], &env).0, 0);

@@ -22,6 +22,33 @@ enemy.gd:20: FAIL attack: cognitive 53 (baseline limit 52)
 RESULT: FAIL: 2 over the limit, 7 accepted by the baseline, 120 functions in 14 files
 ```
 
+`--format json` aynı raporu JSON olarak basar:
+
+```json
+{
+  "passed": false,
+  "summary": { "files": 14, "functions": 120, "failed": 2, "accepted": 7 },
+  "limits": { "cognitive": 15, "nesting": 4 },
+  "findings": [
+    {
+      "path": "player.gd",
+      "line": 36,
+      "name": "_process",
+      "status": "failed",
+      "metrics": {
+        "cognitive": { "score": 84, "limit": 15, "exceeded": true },
+        "nesting": { "score": 5, "limit": 4, "exceeded": true }
+      }
+    }
+  ],
+  "syntax_errors": []
+}
+```
+
+Örnek kısaltılmıştır; `limits` ve `metrics` ilgili bütün metrikleri içerir. `findings` yalnızca
+ihlalleri listeler, `--all` ile hepsini. `status`: `failed`, `accepted` (baseline kabul etti) ya da `ok`.
+Hatalar (çıkış kodu `2`) her iki biçimde de düz metin olarak stderr'e yazılır.
+
 ## Metrikler
 
 | Metrik | Seçenek | Varsayılan sınır | Ne sayılır |

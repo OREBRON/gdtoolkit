@@ -1,10 +1,12 @@
 use std::path::Path;
 
+use anyhow::Result;
 use serde::Serialize;
 
 use crate::{
     analysis::{Analysis, Entry},
     baseline::Known,
+    cli::Format,
     finding::{Finding, Status},
     limits::Limits,
     metric::Scores,
@@ -42,6 +44,13 @@ impl Report {
             syntax_errors: Vec::new(),
             show_all,
         }
+    }
+
+    pub fn render(&self, format: Format) -> Result<String> {
+        Ok(match format {
+            Format::Text => self.to_string(),
+            Format::Json => serde_json::to_string_pretty(self)? + "\n",
+        })
     }
 
     /// Entries in `known` may score as high as recorded there.

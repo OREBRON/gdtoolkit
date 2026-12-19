@@ -1,8 +1,14 @@
 use std::path::PathBuf;
 
-use clap::Parser;
+use clap::{Parser, ValueEnum};
 
 use crate::{flags::Flags, limits::Limits, metric::Metric};
+
+#[derive(Clone, Copy, ValueEnum)]
+pub enum Format {
+    Text,
+    Json,
+}
 
 /// Measure the complexity and size of GDScript and Godot shader code.
 #[derive(Parser)]
@@ -40,12 +46,16 @@ pub struct Cli {
     #[arg(long)]
     pub all: bool,
 
+    /// How to print the report
+    #[arg(long, value_enum, default_value_t = Format::Text)]
+    pub format: Format,
+
     /// Fail only on files and functions that are new or worse than in FILE
     #[arg(long, value_name = "FILE")]
     pub baseline: Option<PathBuf>,
 
     /// Record the files and functions over a limit in FILE instead of failing on them
-    #[arg(long, value_name = "FILE", conflicts_with = "baseline")]
+    #[arg(long, value_name = "FILE", conflicts_with_all = ["baseline", "format"])]
     pub write_baseline: Option<PathBuf>,
 }
 
