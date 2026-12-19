@@ -62,5 +62,5 @@ fn check(cli: &Cli, analyses: &[(Analysis, PathBuf)], limits: Limits) -> Result<
         report.add(path, analysis, &known.unwrap_or_default());
     }
     print!("{report}");
-    Ok(report.passed())
+    Ok(report.passed)
 }

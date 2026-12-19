@@ -1,92 +1,80 @@
-use std::{
-    fmt::{self, Display, Formatter},
-    path::Path,
-};
+use std::path::Path;
+
+use serde::Serialize;
 
 use crate::{
     analysis::{Analysis, Entry},
     baseline::Known,
+    finding::{Finding, Status},
     limits::Limits,
-    line,
     metric::Scores,
 };
 
+/// The outcome of a run, independent of how it is printed.
+#[derive(Serialize)]
 pub struct Report {
-    limits: Limits,
-    show_all: bool,
-    lines: Vec<String>,
-    files: usize,
-    functions: usize,
-    violations: usize,
-    accepted: usize,
+    pub passed: bool,
+    pub summary: Summary,
+    pub limits: Limits,
+    /// Failures only, or everything with `show_all`
+    pub findings: Vec<Finding>,
+    /// Files whose scores may be wrong
+    pub syntax_errors: Vec<String>,
+    #[serde(skip)]
+    pub show_all: bool,
+}
+
+#[derive(Default, Serialize)]
+pub struct Summary {
+    pub files: usize,
+    pub functions: usize,
+    pub failed: usize,
+    pub accepted: usize,
 }
 
 impl Report {
     pub fn new(limits: Limits, show_all: bool) -> Self {
         Self {
+            passed: true,
+            summary: Summary::default(),
             limits,
+            findings: Vec::new(),
+            syntax_errors: Vec::new(),
             show_all,
-            lines: Vec::new(),
-            files: 0,
-            functions: 0,
-            violations: 0,
-            accepted: 0,
         }
     }
 
-    /// Entries in `known` may be as complex as recorded there.
+    /// Entries in `known` may score as high as recorded there.
     pub fn add(&mut self, path: &Path, analysis: &Analysis, known: &Known) {
-        self.files += 1;
-        self.functions += analysis.functions.len();
+        self.summary.files += 1;
+        self.summary.functions += analysis.functions.len();
         if analysis.has_syntax_errors {
-            self.lines.push(format!(
-                "{}: warning: syntax errors, results may be off",
-                path.display()
-            ));
+            self.syntax_errors.push(path.display().to_string());
         }
         for entry in analysis.entries() {
-            let recorded = known.get(&entry.name);
-            self.add_entry(path, entry, recorded);
+            self.add_entry(path, entry, known.get(&entry.name));
         }
     }
 
     fn add_entry(&mut self, path: &Path, entry: &Entry, recorded: Option<&Scores>) {
         let allowed = self.limits.relaxed_to(recorded.unwrap_or(&Scores::new()));
-        let failed = allowed.exceeded_by(&entry.scores);
-        let accepted = !failed && self.limits.exceeded_by(&entry.scores);
-        self.violations += usize::from(failed);
-        self.accepted += usize::from(accepted);
-        if failed || self.show_all {
-            let status = line::status(failed, accepted);
-            self.lines
-                .push(line::describe(path, entry, &allowed, status, self.show_all));
+        let status = self.judge(entry, &allowed);
+        self.passed &= status != Status::Failed;
+        self.summary.failed += usize::from(status == Status::Failed);
+        self.summary.accepted += usize::from(status == Status::Accepted);
+        if status == Status::Failed || self.show_all {
+            self.findings
+                .push(Finding::new(path, entry, &allowed, status));
         }
     }
 
-    pub fn passed(&self) -> bool {
-        self.violations == 0
-    }
-}
-
-impl Display for Report {
-    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
-        for line in &self.lines {
-            writeln!(f, "{line}")?;
+    fn judge(&self, entry: &Entry, allowed: &Limits) -> Status {
+        if allowed.exceeded_by(&entry.scores) {
+            Status::Failed
+        } else if self.limits.exceeded_by(&entry.scores) {
+            Status::Accepted
+        } else {
+            Status::Ok
         }
-        let Self {
-            files,
-            functions,
-            violations,
-            accepted,
-            ..
-        } = self;
-        write!(
-            f,
-            "{files} files, {functions} functions, {violations} over the limit"
-        )?;
-        if *accepted > 0 {
-            write!(f, ", {accepted} accepted by the baseline")?;
-        }
-        writeln!(f)
     }
 }

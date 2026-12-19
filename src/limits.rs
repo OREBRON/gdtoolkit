@@ -1,7 +1,9 @@
+use serde::Serialize;
+
 use crate::metric::{Metric, Scores};
 
 /// The highest score allowed for each metric.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Limits(Scores);
 
 impl Limits {
