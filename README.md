@@ -1,20 +1,33 @@
 # gdtoolkit
 
-GDScript (`.gd`) ve Godot shader (`.gdshader`, `.gdshaderinc`) fonksiyonlarının cognitive ve
-cyclomatic complexity değerlerini ölçer. Godot kurulumu gerektirmez.
+GDScript (`.gd`) ve Godot shader (`.gdshader`, `.gdshaderinc`) kodunun karmaşıklığını ve boyutunu
+ölçer. Godot kurulumu gerektirmez.
 
 ```bash
 cargo run --release -- yol/proje          # yalnızca sınırı aşanlar
-cargo run --release -- --all yol/proje    # bütün fonksiyonlar
+cargo run --release -- --all yol/proje    # bütün dosyalar ve fonksiyonlar
 cargo run --release -- --max-cognitive 20 --max-cyclomatic 12 yol/proje
 ```
 
-Çıkış kodu: `0` sınır aşılmadı, `1` en az bir fonksiyon sınırı aştı, `2` hata.
+Çıkış kodu: `0` sınır aşılmadı, `1` en az bir sınır aşıldı, `2` hata.
 `.gitignore` kapsamındaki dosyalar ve gizli klasörler atlanır.
+
+## Metrikler
+
+| Metrik | Seçenek | Varsayılan sınır | Ne sayılır |
+|---|---|---|---|
+| `cognitive` | `--max-cognitive` | 15 | [Puanlama](#puanlama) |
+| `cyclomatic` | `--max-cyclomatic` | 10 | [Puanlama](#puanlama) |
+| `function-lines` | `--max-function-lines` | 50 | Fonksiyonun kod satırları, imza dahil |
+| `parameters` | `--max-parameters` | 5 | Fonksiyonun parametreleri |
+| `nesting` | `--max-nesting` | 4 | En derindeki iç içe blok; `match` kolları ve ternary ayrıca sayılmaz |
+| `file-lines` | `--max-file-lines` | 500 | Dosyanın kod satırları; raporda `<file>` adıyla görünür |
+
+Boş satırlar ve yorumlar satır sayısına girmez. Sınıra eşit değer geçer, üstü ihlaldir.
 
 ## Baseline
 
-Mevcut bir projede eski ihlalleri kaydedip yalnızca yeni ya da kötüleşen fonksiyonlarda hata almak için:
+Mevcut bir projede eski ihlalleri kaydedip yalnızca yeni ya da kötüleşen dosya ve fonksiyonlarda hata almak için:
 
 ```bash
 gdtoolkit --write-baseline complexity.json .   # bir kez çalıştır, dosyayı commit et
@@ -25,6 +38,7 @@ gdtoolkit --baseline complexity.json .         # CI'da çalıştır
 - Fonksiyonlar satır numarasıyla değil, dosya ve adla eşleşir. Adı ya da dosyası değişen fonksiyon
   yeni sayılır.
 - Yollar baseline dosyasının klasörüne göre saklanır; dosyayı projenin kök klasörüne koy.
+- Kaydedildikten sonra eklenen bir metrik için normal sınır geçerlidir; gerekirse baseline'ı yeniden yaz.
 - `--write-baseline` dosyayı baştan yazar. Kodu iyileştirdikten sonra, her zamanki yollarla yeniden
   çalıştırırsan izin verilen değerler de düşer.
 
