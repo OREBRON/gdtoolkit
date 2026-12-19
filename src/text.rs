@@ -1,61 +1,63 @@
-//! The report as plain text, one line per finding.
+//! The report as plain text: one self-contained line per finding, the verdict last.
 
 use std::fmt::{self, Display, Formatter};
 
 use crate::{
-    finding::{Finding, Status},
-    report::{Report, Summary},
+    finding::{Finding, Measured, Status},
+    limits::Limits,
+    metric::Metric,
+    report::Report,
 };
 
 impl Display for Report {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         for path in &self.syntax_errors {
-            writeln!(f, "{path}: warning: syntax errors, results may be off")?;
+            writeln!(f, "{path}: WARNING: syntax errors, scores may be wrong")?;
         }
         for finding in &self.findings {
-            writeln!(f, "{}", describe(finding, self.show_all))?;
+            writeln!(f, "{}", self.describe(finding))?;
         }
-        write!(f, "{}", self.summary)
-    }
-}
-
-impl Display for Summary {
-    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
-        let Self {
-            files,
-            functions,
-            failed,
-            accepted,
-        } = self;
-        write!(
+        let verdict = if self.passed { "PASS" } else { "FAIL" };
+        let summary = &self.summary;
+        writeln!(
             f,
-            "{files} files, {functions} functions, {failed} over the limit"
-        )?;
-        if *accepted > 0 {
-            write!(f, ", {accepted} accepted by the baseline")?;
-        }
-        writeln!(f)
+            "RESULT: {verdict}: {} over the limit, {} accepted by the baseline, {} functions in {} files",
+            summary.failed, summary.accepted, summary.functions, summary.files
+        )
     }
 }
 
-/// Lists the exceeded metrics, or all of them with `show_all`.
-fn describe(finding: &Finding, show_all: bool) -> String {
-    let Finding {
-        path, line, name, ..
-    } = finding;
-    let mut text = format!("{path}:{line}: {} {name}", label(finding.status));
-    for (metric, measured) in &finding.metrics {
-        if measured.exceeded || show_all {
-            text += &format!(" {}={}/{}", metric.name(), measured.score, measured.limit);
-        }
+impl Report {
+    /// Lists the exceeded metrics, or all of them with `show_all`.
+    fn describe(&self, finding: &Finding) -> String {
+        let Finding {
+            path, line, name, ..
+        } = finding;
+        let scores: Vec<_> = finding
+            .metrics
+            .iter()
+            .filter(|(_, measured)| measured.exceeded || self.show_all)
+            .map(|(metric, measured)| describe_score(*metric, measured, &self.limits))
+            .collect();
+        let status = label(finding.status);
+        format!("{path}:{line}: {status} {name}: {}", scores.join(", "))
     }
-    text
+}
+
+fn describe_score(metric: Metric, measured: &Measured, limits: &Limits) -> String {
+    let Measured { score, limit, .. } = measured;
+    let source = if *limit > limits.get(metric) {
+        "baseline limit"
+    } else {
+        "limit"
+    };
+    format!("{} {score} ({source} {limit})", metric.name())
 }
 
 fn label(status: Status) -> &'static str {
     match status {
-        Status::Ok => "ok",
-        Status::Accepted => "known",
+        Status::Ok => "OK",
+        Status::Accepted => "ACCEPTED",
         Status::Failed => "FAIL",
     }
 }

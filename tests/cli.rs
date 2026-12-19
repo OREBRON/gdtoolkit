@@ -33,7 +33,7 @@ fn defaults_are_15_and_10() {
     assert_eq!(code, 0, "{output}");
     assert_eq!(
         output
-            .matches("ok f cognitive=1/15 cyclomatic=2/10 ")
+            .matches("OK f: cognitive 1 (limit 15), cyclomatic 2 (limit 10), ")
             .count(),
         2,
         "{output}"
@@ -49,7 +49,9 @@ fn flags_set_the_threshold_and_disable_shaders() {
     let (code, output) = run("flags", &[], &env);
     assert_eq!(code, 1);
     assert!(
-        output.ends_with("1 files, 1 functions, 1 over the limit\n"),
+        output.ends_with(
+            "RESULT: FAIL: 1 over the limit, 0 accepted by the baseline, 1 functions in 1 files\n"
+        ),
         "{output}"
     );
 }
@@ -57,7 +59,10 @@ fn flags_set_the_threshold_and_disable_shaders() {
 #[test]
 fn failures_list_only_the_exceeded_metrics() {
     let (_, output) = run("exceeded", &["--max-cognitive", "0"], &[]);
-    assert!(output.contains("FAIL f cognitive=1/0\n"), "{output}");
+    assert!(
+        output.contains("FAIL f: cognitive 1 (limit 0)\n"),
+        "{output}"
+    );
 }
 
 #[test]

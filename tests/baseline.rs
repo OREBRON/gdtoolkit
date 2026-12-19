@@ -67,7 +67,8 @@ fn compare(name: &str, before: &str, after: &str) -> (i32, String) {
 fn unchanged_violations_pass_even_when_they_move() {
     let after = function("good", 1) + &function("bad", 3);
     let (code, output) = compare("unchanged", &function("bad", 3), &after);
-    let summary = "1 files, 2 functions, 0 over the limit, 1 accepted by the baseline\n";
+    let summary =
+        "RESULT: PASS: 0 over the limit, 1 accepted by the baseline, 2 functions in 1 files\n";
     assert_eq!((code, output.as_str()), (0, summary));
 }
 
@@ -75,7 +76,10 @@ fn unchanged_violations_pass_even_when_they_move() {
 fn worse_functions_fail() {
     let (code, output) = compare("worse", &function("bad", 3), &function("bad", 4));
     assert_eq!(code, 1);
-    assert!(output.contains("FAIL bad cognitive=4/3"), "{output}");
+    assert!(
+        output.contains("FAIL bad: cognitive 4 (baseline limit 3)"),
+        "{output}"
+    );
 }
 
 #[test]
@@ -83,7 +87,10 @@ fn new_violations_fail() {
     let after = function("bad", 3) + &function("new", 2);
     let (code, output) = compare("new", &function("bad", 3), &after);
     assert_eq!(code, 1);
-    assert!(output.contains("FAIL new cognitive=2/1"), "{output}");
+    assert!(
+        output.contains("FAIL new: cognitive 2 (limit 1)"),
+        "{output}"
+    );
     assert!(!output.contains("FAIL bad"), "{output}");
 }
 
@@ -121,7 +128,7 @@ fn file_length_is_covered() {
     let (code, output) = run(&folder, &limit);
     assert_eq!(code, 1);
     assert!(
-        output.contains("a.gd:1: FAIL <file> file-lines=3/2\n"),
+        output.contains("a.gd:1: FAIL <file>: file-lines 3 (limit 2)\n"),
         "{output}"
     );
     let write = [&limit[..], &["--write-baseline", "known.json"]].concat();

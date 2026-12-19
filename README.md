@@ -12,6 +12,16 @@ cargo run --release -- --max-cognitive 20 --max-cyclomatic 12 yol/proje
 Çıkış kodu: `0` sınır aşılmadı, `1` en az bir sınır aşıldı, `2` hata.
 `.gitignore` kapsamındaki dosyalar ve gizli klasörler atlanır.
 
+## Çıktı
+
+Her satır tek başına anlaşılır, son satır sonucu verir:
+
+```text
+player.gd:36: FAIL _process: cognitive 84 (limit 15), nesting 5 (limit 4)
+enemy.gd:20: FAIL attack: cognitive 53 (baseline limit 52)
+RESULT: FAIL: 2 over the limit, 7 accepted by the baseline, 120 functions in 14 files
+```
+
 ## Metrikler
 
 | Metrik | Seçenek | Varsayılan sınır | Ne sayılır |
