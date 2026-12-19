@@ -34,16 +34,17 @@ impl Report {
         }
     }
 
-    /// Functions in `known` may be as complex as recorded there.
+    /// Entries in `known` may be as complex as recorded there.
     pub fn add(&mut self, path: &Path, analysis: &Analysis, known: &Known) {
         self.files += 1;
+        self.functions += analysis.functions.len();
         if analysis.has_syntax_errors {
             self.lines.push(format!(
                 "{}: warning: syntax errors, results may be off",
                 path.display()
             ));
         }
-        for entry in &analysis.functions {
+        for entry in analysis.entries() {
             let recorded = known.get(&entry.name);
             self.add_entry(path, entry, recorded);
         }
@@ -53,7 +54,6 @@ impl Report {
         let allowed = self.limits.relaxed_to(recorded.unwrap_or(&Scores::new()));
         let failed = allowed.exceeded_by(&entry.scores);
         let accepted = !failed && self.limits.exceeded_by(&entry.scores);
-        self.functions += 1;
         self.violations += usize::from(failed);
         self.accepted += usize::from(accepted);
         if failed || self.show_all {

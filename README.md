@@ -41,6 +41,7 @@ Komut satırı seçenekleri flag'lerden önceliklidir.
 | `function-lines-threshold` | `GDTOOLKIT_FUNCTION_LINES_THRESHOLD` | `50` |
 | `parameters-threshold` | `GDTOOLKIT_PARAMETERS_THRESHOLD` | `5` |
 | `nesting-threshold` | `GDTOOLKIT_NESTING_THRESHOLD` | `4` |
+| `file-lines-threshold` | `GDTOOLKIT_FILE_LINES_THRESHOLD` | `500` |
 | `shader-analysis` | `GDTOOLKIT_SHADER_ANALYSIS` | `true` |
 
 ## Puanlama

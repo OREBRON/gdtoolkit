@@ -68,3 +68,13 @@ fn shader_nesting_is_the_deepest_block() {
         3
     );
 }
+
+#[test]
+fn file_lines_skip_blanks_and_comments() {
+    let source = "# note\nextends Node\n\nvar a = 1\n#region r\nfunc f():\n\tpass\n#endregion\n";
+    let file = analyze(source, Language::GdScript).unwrap().file;
+    assert_eq!(
+        (file.name.as_str(), file.scores[&Metric::FileLines]),
+        ("<file>", 4)
+    );
+}

@@ -10,7 +10,7 @@ use anyhow::{Context, Result};
 
 use crate::{analysis::Analysis, limits::Limits, metric::Scores};
 
-/// The scores recorded for each function of a file
+/// The scores recorded for each entry of a file
 pub type Known = BTreeMap<String, Scores>;
 
 pub struct Baseline {
@@ -44,12 +44,9 @@ impl Baseline {
         fs::write(file, json).with_context(|| format!("cannot write {}", file.display()))
     }
 
-    /// Adds the functions of `path` that exceed `limits`.
+    /// Adds the entries of `path` that exceed `limits`.
     pub fn record(&mut self, path: &Path, analysis: &Analysis, limits: &Limits) -> Result<()> {
-        let over_limit = analysis
-            .functions
-            .iter()
-            .filter(|f| limits.exceeded_by(&f.scores));
+        let over_limit = analysis.entries().filter(|f| limits.exceeded_by(&f.scores));
         let known: Known = over_limit
             .map(|f| (f.name.clone(), f.scores.clone()))
             .collect();
@@ -59,7 +56,7 @@ impl Baseline {
         Ok(())
     }
 
-    /// The functions recorded for `path`
+    /// The entries recorded for `path`
     pub fn known(&self, path: &Path) -> Result<Known> {
         Ok(self
             .files
@@ -68,7 +65,7 @@ impl Baseline {
             .unwrap_or_default())
     }
 
-    /// The number of recorded functions
+    /// The number of recorded entries
     pub fn len(&self) -> usize {
         self.files.values().map(Known::len).sum()
     }

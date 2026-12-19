@@ -26,7 +26,7 @@ async fn main() -> ExitCode {
     }
 }
 
-/// Returns whether every function is within the limits.
+/// Returns whether everything is within the limits.
 async fn run(cli: Cli) -> Result<bool> {
     let flags = flags::load().await?;
     let limits = cli.limits(&flags);
@@ -47,7 +47,7 @@ fn write_baseline(file: &Path, analyses: &[(Analysis, PathBuf)], limits: &Limits
     }
     baseline.save(file)?;
     println!(
-        "{} functions recorded in {}",
+        "{} violations recorded in {}",
         baseline.len(),
         file.display()
     );

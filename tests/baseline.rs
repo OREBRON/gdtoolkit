@@ -37,7 +37,7 @@ fn records_only_violations() {
     let (code, output) = run(&folder, &["--write-baseline", "known.json"]);
     assert_eq!(
         (code, output.as_str()),
-        (0, "1 functions recorded in known.json\n")
+        (0, "1 violations recorded in known.json\n")
     );
     let json: serde_json::Value =
         serde_json::from_str(&fs::read_to_string(folder.join("known.json")).unwrap()).unwrap();
@@ -112,4 +112,22 @@ fn missing_or_broken_baselines_are_errors() {
     fs::write(folder.join("broken.json"), "{").unwrap();
     assert_eq!(run(&folder, &["--baseline", "missing.json"]).0, 2);
     assert_eq!(run(&folder, &["--baseline", "broken.json"]).0, 2);
+}
+
+#[test]
+fn file_length_is_covered() {
+    let folder = project("length", &function("f", 1));
+    let limit = ["--max-file-lines", "2"];
+    let (code, output) = run(&folder, &limit);
+    assert_eq!(code, 1);
+    assert!(
+        output.contains("a.gd:1: FAIL <file> file-lines=3/2\n"),
+        "{output}"
+    );
+    let write = [&limit[..], &["--write-baseline", "known.json"]].concat();
+    assert_eq!(run(&folder, &write).0, 0);
+    let known = [&limit[..], &["--baseline", "known.json"]].concat();
+    assert_eq!(run(&folder, &known).0, 0);
+    project("length", &function("f", 2));
+    assert_eq!(run(&folder, &known).0, 1);
 }

@@ -4,7 +4,7 @@ use clap::Parser;
 
 use crate::{flags::Flags, limits::Limits, metric::Metric};
 
-/// Measure the complexity of GDScript and Godot shader functions.
+/// Measure the complexity and size of GDScript and Godot shader code.
 #[derive(Parser)]
 #[command(version)]
 pub struct Cli {
@@ -32,15 +32,19 @@ pub struct Cli {
     #[arg(long)]
     max_nesting: Option<u32>,
 
-    /// List every function, not only those over a limit
+    /// Most lines of code allowed in a file (overrides the feature flag)
+    #[arg(long)]
+    max_file_lines: Option<u32>,
+
+    /// List every file and function, not only those over a limit
     #[arg(long)]
     pub all: bool,
 
-    /// Fail only on functions that are new or worse than in FILE
+    /// Fail only on files and functions that are new or worse than in FILE
     #[arg(long, value_name = "FILE")]
     pub baseline: Option<PathBuf>,
 
-    /// Record the functions over a limit in FILE instead of failing on them
+    /// Record the files and functions over a limit in FILE instead of failing on them
     #[arg(long, value_name = "FILE", conflicts_with = "baseline")]
     pub write_baseline: Option<PathBuf>,
 }
@@ -54,6 +58,7 @@ impl Cli {
             (Metric::FunctionLines, self.max_function_lines),
             (Metric::Parameters, self.max_parameters),
             (Metric::Nesting, self.max_nesting),
+            (Metric::FileLines, self.max_file_lines),
         ];
         let limit = |(metric, value): (Metric, Option<u32>)| {
             (metric, value.unwrap_or(flags.limits.get(metric)))

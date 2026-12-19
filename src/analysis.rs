@@ -1,8 +1,14 @@
-use std::{fs, path::Path};
+use std::{fs, iter, path::Path};
 
 use anyhow::{Context, Result};
 
-use crate::{collect, language::Language, metric::Scores, parse::parse};
+use crate::{
+    collect,
+    language::Language,
+    lines,
+    metric::{Metric, Scores},
+    parse::parse,
+};
 
 /// Something that is measured and reported
 #[derive(Debug, PartialEq, Eq)]
@@ -14,9 +20,17 @@ pub struct Entry {
 }
 
 pub struct Analysis {
+    pub file: Entry,
     pub functions: Vec<Entry>,
     /// The parser recovered from errors, so the numbers may be off.
     pub has_syntax_errors: bool,
+}
+
+impl Analysis {
+    /// The file itself, then its functions
+    pub fn entries(&self) -> impl Iterator<Item = &Entry> {
+        iter::once(&self.file).chain(&self.functions)
+    }
 }
 
 pub fn analyze_file(path: &Path, language: Language) -> Result<Analysis> {
@@ -29,7 +43,16 @@ pub fn analyze(source: &str, language: Language) -> Result<Analysis> {
     let (source, tree) = parse(source, language)?;
     let root = tree.root_node();
     Ok(Analysis {
+        file: measure_file(&source),
         functions: collect::functions(root, &source, language.rules()),
         has_syntax_errors: root.has_error(),
     })
+}
+
+fn measure_file(code: &str) -> Entry {
+    Entry {
+        name: "<file>".to_owned(),
+        line: 1,
+        scores: Scores::from([(Metric::FileLines, lines::of_code(code))]),
+    }
 }
