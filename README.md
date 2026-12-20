@@ -4,50 +4,54 @@ GDScript (`.gd`) ve Godot shader (`.gdshader`, `.gdshaderinc`) kodunun karmaşı
 ölçer. Godot kurulumu gerektirmez.
 
 ```bash
-cargo run --release -- yol/proje          # yalnızca sınırı aşanlar
+cargo run --release -- yol/proje          # en kötü 50 ihlal
 cargo run --release -- --all yol/proje    # bütün dosyalar ve fonksiyonlar
 cargo run --release -- --max-cognitive 20 --max-cyclomatic 12 yol/proje
 ```
 
 Çıkış kodu: `0` sınır aşılmadı, `1` en az bir sınır aşıldı, `2` hata.
-`.gitignore` kapsamındaki dosyalar ve gizli klasörler atlanır.
+`.gitignore` kapsamındaki dosyalar, gizli klasörler ve `addons/` atlanır.
 
 ## Çıktı
 
-Her satır tek başına anlaşılır, son satır sonucu verir:
+Varsayılan çıktı, insanların ve dil modellerinin rahat okuyacağı kısa bir metindir. Sonuç ve sınırlar
+en üsttedir, ardından en kötüden başlayarak her ihlal kendi satırında gelir:
 
 ```text
-player.gd:36: FAIL _process: cognitive 84 (limit 15), nesting 5 (limit 4)
-enemy.gd:20: FAIL attack: cognitive 53 (baseline limit 52)
-RESULT: FAIL: 2 over the limit, 7 accepted by the baseline, 120 functions in 14 files
+FAIL: 120 over the limit, 7 accepted by the baseline, in 90 files. Showing the 50 worst; use --limit 0 for all, or pass a path.
+Limits: cognitive 15, cyclomatic 10, function-lines 50, parameters 5, nesting 4, file-lines 500
+player.gd:36 _process: cognitive 84, nesting 5
+enemy.gd:20 attack: cognitive 53 (baseline 52)
 ```
 
-`--format json` aynı raporu JSON olarak basar:
+| Seçenek | Etkisi |
+|---|---|
+| `--limit N` | En kötü N ihlali gösterir. Varsayılan 50, `0` hepsi |
+| `--all` | Sorunsuzlar dahil her şeyi bütün metrikleriyle listeler |
+| `--include-addons` | Normalde atlanan `addons/` klasörlerini de denetler |
+| `--format text` | Varsayılan metin |
+| `--format json` | Tek JSON belgesi |
+| `--format jsonl` | İlk satırda özet, sonra her satırda bir ihlal |
+
+`--limit` bütün biçimlerde geçerlidir. Betiklerde bütün ihlaller gerekiyorsa `--limit 0` kullan.
+Çıkış kodu, gösterilmeyenler dahil bütün ihlallere bakar.
+
+### JSON ve JSONL
+
+`--format jsonl`:
 
 ```json
-{
-  "passed": false,
-  "summary": { "files": 14, "functions": 120, "failed": 2, "accepted": 7 },
-  "limits": { "cognitive": 15, "nesting": 4 },
-  "findings": [
-    {
-      "path": "player.gd",
-      "line": 36,
-      "name": "_process",
-      "status": "failed",
-      "metrics": {
-        "cognitive": { "score": 84, "limit": 15, "exceeded": true },
-        "nesting": { "score": 5, "limit": 4, "exceeded": true }
-      }
-    }
-  ],
-  "syntax_errors": []
-}
+{"passed":false,"summary":{"files":90,"functions":800,"failed":120,"accepted":7,"shown":50,"hidden":70,"skipped_addons":0},"limits":{"cognitive":15,"cyclomatic":10,"function-lines":50,"parameters":5,"nesting":4,"file-lines":500},"syntax_errors":[]}
+{"path":"player.gd","line":36,"name":"_process","cognitive":84,"nesting":5}
+{"path":"enemy.gd","line":20,"name":"attack","cognitive":53,"baseline":{"cognitive":52}}
 ```
 
-Örnek kısaltılmıştır; `limits` ve `metrics` ilgili bütün metrikleri içerir. `findings` yalnızca
-ihlalleri listeler, `--all` ile hepsini. `status`: `failed`, `accepted` (baseline kabul etti) ya da `ok`.
-Hatalar (çıkış kodu `2`) her iki biçimde de düz metin olarak stderr'e yazılır.
+`--format json` aynı alanları tek belgede verir, ihlaller `findings` listesindedir.
+
+- İhlalde yalnızca aşılan metrikler bulunur. `baseline`, baseline'ın yükselttiği sınırları gösterir.
+- `--all` ile bütün metrikler ve `status` (`ok`, `accepted`, `failed`) eklenir.
+- `syntax_errors`, sonucu yanlış olabilecek dosyaları listeler.
+- Hatalar (çıkış kodu `2`) her biçimde düz metin olarak stderr'e yazılır.
 
 ## Metrikler
 
