@@ -15,7 +15,10 @@ const DEFAULT_SHOWN: usize = 50;
 #[derive(Clone, Copy, ValueEnum)]
 pub enum Format {
     Text,
+    /// One JSON document
     Json,
+    /// The summary, then one JSON object per finding, each on its own line
+    Jsonl,
 }
 
 /// Measure the complexity and size of GDScript and Godot shader code.

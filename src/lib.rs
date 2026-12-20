@@ -19,6 +19,7 @@ mod parameters;
 mod parse;
 mod rank;
 mod recursion;
+mod render;
 pub mod report;
 mod rules;
 mod text;

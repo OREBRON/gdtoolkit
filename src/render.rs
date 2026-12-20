@@ -1,0 +1,44 @@
+use anyhow::Result;
+use serde::Serialize;
+
+use crate::{
+    cli::Format,
+    limits::Limits,
+    report::{Report, Summary},
+};
+
+/// The first line of JSONL output: everything but the findings
+#[derive(Serialize)]
+struct Head<'a> {
+    passed: bool,
+    summary: &'a Summary,
+    limits: &'a Limits,
+    syntax_errors: &'a [String],
+}
+
+impl Report {
+    pub fn render(&self, format: Format) -> Result<String> {
+        Ok(match format {
+            Format::Text => self.to_string(),
+            Format::Json => json_line(self)?,
+            Format::Jsonl => self.to_jsonl()?,
+        })
+    }
+
+    fn to_jsonl(&self) -> Result<String> {
+        let mut lines = json_line(&Head {
+            passed: self.passed,
+            summary: &self.summary,
+            limits: &self.limits,
+            syntax_errors: &self.syntax_errors,
+        })?;
+        for finding in &self.findings {
+            lines += &json_line(finding)?;
+        }
+        Ok(lines)
+    }
+}
+
+fn json_line(value: &impl Serialize) -> Result<String> {
+    Ok(serde_json::to_string(value)? + "\n")
+}

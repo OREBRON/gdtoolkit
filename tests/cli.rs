@@ -88,6 +88,20 @@ fn json_carries_the_same_findings() {
 }
 
 #[test]
+fn jsonl_holds_the_same_data_as_json() {
+    let parse = |text: &str| -> serde_json::Value { serde_json::from_str(text).unwrap() };
+    let args = |format| ["--max-cognitive", "0", "--format", format];
+    let mut json = parse(&run("jsonl", &args("json"), &[]).1);
+    let (code, output) = run("jsonl", &args("jsonl"), &[]);
+    let mut lines = output.lines().map(parse);
+    let head = lines.next().unwrap();
+    let findings = json.as_object_mut().unwrap().remove("findings").unwrap();
+    assert_eq!((code, head), (1, json));
+    assert_eq!(lines.collect::<Vec<_>>(), *findings.as_array().unwrap());
+    assert_eq!(findings.as_array().unwrap().len(), 2);
+}
+
+#[test]
 fn json_lists_every_score_with_all() {
     let (_, output) = run("json-all", &["--format", "json", "--all"], &[]);
     let json: serde_json::Value = serde_json::from_str(&output).unwrap();
