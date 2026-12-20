@@ -74,7 +74,7 @@ fn json_carries_the_same_findings() {
     let (code, output) = run("json", &args, &[("GDTOOLKIT_SHADER_ANALYSIS", "false")]);
     let json: serde_json::Value = serde_json::from_str(&output).unwrap();
     assert_eq!((code, &json["passed"]), (1, &false.into()));
-    let summary = serde_json::json!({"files": 1, "functions": 1, "failed": 1, "accepted": 0});
+    let summary = serde_json::json!({"files": 1, "functions": 1, "failed": 1, "accepted": 0, "shown": 1, "hidden": 0});
     assert_eq!(json["summary"], summary);
     assert_eq!(json["limits"]["nesting"], 7);
     let finding = &json["findings"][0];

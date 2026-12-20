@@ -10,6 +10,8 @@ const DETAILS: &str = concat!(
     env!("CARGO_PKG_AUTHORS"),
 );
 
+const DEFAULT_SHOWN: usize = 50;
+
 #[derive(Clone, Copy, ValueEnum)]
 pub enum Format {
     Text,
@@ -52,6 +54,10 @@ pub struct Cli {
     #[arg(long)]
     pub all: bool,
 
+    /// How many findings to show, worst first; 0 for no limit [default: 50, or 0 with --all]
+    #[arg(long, value_name = "N")]
+    limit: Option<usize>,
+
     /// How to print the report
     #[arg(long, value_enum, default_value_t = Format::Text)]
     pub format: Format,
@@ -66,6 +72,12 @@ pub struct Cli {
 }
 
 impl Cli {
+    /// The most findings to show, if there is a limit.
+    pub fn shown(&self) -> Option<usize> {
+        let default = if self.all { 0 } else { DEFAULT_SHOWN };
+        Some(self.limit.unwrap_or(default)).filter(|&limit| limit > 0)
+    }
+
     /// Command line first, then feature flags.
     pub fn limits(&self, flags: &Flags) -> Limits {
         let chosen = [

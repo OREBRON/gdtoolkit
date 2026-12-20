@@ -33,6 +33,10 @@ pub struct Summary {
     pub functions: usize,
     pub failed: usize,
     pub accepted: usize,
+    /// Findings listed in the report
+    pub shown: usize,
+    /// Findings left out by the limit
+    pub hidden: usize,
 }
 
 impl Report {

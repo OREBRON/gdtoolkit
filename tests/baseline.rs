@@ -106,6 +106,22 @@ fn the_worst_findings_come_first() {
 }
 
 #[test]
+fn only_the_worst_50_are_shown() {
+    let source: String = (0..60).map(|i| function(&format!("f{i}"), 2)).collect();
+    let folder = project("limited", &source);
+    let shown = |args: &[&str]| run(&folder, args).1.lines().count() - 2;
+    let (code, output) = run(&folder, &[]);
+    assert_eq!(code, 1);
+    let notice = "FAIL: 60 over the limit in 1 files. Showing the 50 worst; use --limit 0 for all";
+    assert!(output.starts_with(notice), "{output}");
+    assert_eq!(shown(&[]), 50);
+    assert_eq!(shown(&["--limit", "3"]), 3);
+    assert_eq!(shown(&["--limit", "0"]), 60);
+    assert_eq!(shown(&["--all"]), 61, "every function and the file");
+    assert_eq!(run(&folder, &["--limit", "1"]).0, 1);
+}
+
+#[test]
 fn new_violations_fail() {
     let after = function("bad", 3) + &function("new", 2);
     let (code, output) = compare("new", &function("bad", 3), &after);

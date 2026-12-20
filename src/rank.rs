@@ -11,9 +11,14 @@ pub fn severity(scores: &Scores, limits: &Limits) -> f64 {
 }
 
 impl Report {
-    /// Sorts the findings, worst first. Equal ones stay in file order.
-    pub fn rank(&mut self) {
+    /// Sorts the findings, worst first, and keeps up to `limit` of them.
+    /// Equal ones stay in file order.
+    pub fn rank(&mut self, limit: Option<usize>) {
         self.findings
             .sort_by(|a, b| b.severity.total_cmp(&a.severity));
+        let total = self.findings.len();
+        self.findings.truncate(limit.unwrap_or(total));
+        self.summary.shown = self.findings.len();
+        self.summary.hidden = total - self.summary.shown;
     }
 }

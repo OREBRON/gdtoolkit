@@ -30,7 +30,15 @@ impl Display for Summary {
         if self.accepted > 0 {
             write!(f, ", {} accepted by the baseline,", self.accepted)?;
         }
-        write!(f, " in {} files.", self.files)
+        write!(f, " in {} files.", self.files)?;
+        if self.hidden > 0 {
+            let shown = self.shown;
+            write!(
+                f,
+                " Showing the {shown} worst; use --limit 0 for all, or pass a path."
+            )?;
+        }
+        Ok(())
     }
 }
 
