@@ -53,6 +53,10 @@ pub struct Cli {
     #[arg(long)]
     max_file_lines: Option<u32>,
 
+    /// Also check third-party code in `addons` folders
+    #[arg(long)]
+    pub include_addons: bool,
+
     /// List every file and function, not only those over a limit
     #[arg(long)]
     pub all: bool,

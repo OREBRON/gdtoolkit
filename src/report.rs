@@ -35,6 +35,7 @@ pub struct Summary {
     pub shown: usize,
     /// Findings left out by the limit
     pub hidden: usize,
+    pub skipped_addons: usize,
 }
 
 impl Report {

@@ -31,6 +31,10 @@ impl Display for Summary {
             write!(f, ", {} accepted by the baseline,", self.accepted)?;
         }
         write!(f, " in {} files.", self.files)?;
+        if self.skipped_addons > 0 {
+            let skipped = self.skipped_addons;
+            write!(f, " Skipped {skipped} in addons/; use --include-addons.")?;
+        }
         if self.hidden > 0 {
             let shown = self.shown;
             write!(

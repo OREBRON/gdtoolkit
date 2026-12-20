@@ -9,7 +9,8 @@ use gdtoolkit::{
     analysis::{self, Analysis},
     baseline::Baseline,
     cli::Cli,
-    files, flags,
+    files::{self, Filter},
+    flags,
     limits::Limits,
     report::Report,
 };
@@ -30,14 +31,23 @@ async fn main() -> ExitCode {
 async fn run(cli: Cli) -> Result<bool> {
     let flags = flags::load().await?;
     let limits = cli.limits(&flags);
-    let analyses = files::discover(&cli.paths, flags.shader_analysis)?
+    let filter = Filter {
+        shaders: flags.shader_analysis,
+        addons: cli.include_addons,
+    };
+    let found = files::discover(&cli.paths, &filter)?;
+    let analyses = found
+        .files
         .into_iter()
         .map(|(path, language)| Ok((analysis::analyze_file(&path, language)?, path)))
         .collect::<Result<Vec<_>>>()?;
-    match &cli.write_baseline {
-        Some(file) => write_baseline(file, &analyses, &limits),
-        None => check(&cli, &analyses, limits),
+    if let Some(file) = &cli.write_baseline {
+        return write_baseline(file, &analyses, &limits);
     }
+    let mut report = check(&cli, &analyses, limits)?;
+    report.summary.skipped_addons = found.skipped_addons;
+    print!("{}", report.render(cli.format)?);
+    Ok(report.passed)
 }
 
 fn write_baseline(file: &Path, analyses: &[(Analysis, PathBuf)], limits: &Limits) -> Result<bool> {
@@ -54,7 +64,7 @@ fn write_baseline(file: &Path, analyses: &[(Analysis, PathBuf)], limits: &Limits
     Ok(true)
 }
 
-fn check(cli: &Cli, analyses: &[(Analysis, PathBuf)], limits: Limits) -> Result<bool> {
+fn check(cli: &Cli, analyses: &[(Analysis, PathBuf)], limits: Limits) -> Result<Report> {
     let baseline = cli.baseline.as_deref().map(Baseline::load).transpose()?;
     let mut report = Report::new(limits, cli.all);
     for (analysis, path) in analyses {
@@ -62,6 +72,5 @@ fn check(cli: &Cli, analyses: &[(Analysis, PathBuf)], limits: Limits) -> Result<
         report.add(path, analysis, &known.unwrap_or_default());
     }
     report.rank(cli.shown());
-    print!("{}", report.render(cli.format)?);
-    Ok(report.passed)
+    Ok(report)
 }

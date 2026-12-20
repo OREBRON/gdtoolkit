@@ -122,6 +122,20 @@ fn only_the_worst_50_are_shown() {
 }
 
 #[test]
+fn addons_are_skipped_unless_asked_for() {
+    let folder = project("addons", &function("good", 1));
+    fs::create_dir_all(folder.join("addons/x")).unwrap();
+    fs::write(folder.join("addons/x/b.gd"), function("bad", 3)).unwrap();
+    let (code, output) = run(&folder, &[]);
+    assert_eq!(code, 0);
+    let notice = "PASS: 0 over the limit in 1 files. Skipped 1 in addons/; use --include-addons.\n";
+    assert!(output.starts_with(notice), "{output}");
+    assert_eq!(run(&folder, &["--include-addons"]).0, 1);
+    assert_eq!(run(&folder, &["addons/x"]).0, 1);
+    assert_eq!(run(&folder, &["addons/x/b.gd"]).0, 1);
+}
+
+#[test]
 fn new_violations_fail() {
     let after = function("bad", 3) + &function("new", 2);
     let (code, output) = compare("new", &function("bad", 3), &after);
