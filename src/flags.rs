@@ -9,6 +9,7 @@ use open_feature::{Client, EvaluationErrorCode, EvaluationResult, OpenFeature};
 use open_feature_env_var::EnvVarProvider;
 
 use crate::{
+    config::Config,
     limits::Limits,
     metric::{Metric, Scores},
 };
@@ -18,11 +19,12 @@ pub struct Flags {
     pub shader_analysis: bool,
 }
 
-pub async fn load() -> Result<Flags> {
+/// Unset flags fall back to the project's settings.
+pub async fn load(config: &Config) -> Result<Flags> {
     let client = client().await;
     let mut limits = Scores::new();
     for metric in Metric::ALL {
-        limits.insert(metric, limit(&client, metric).await?);
+        limits.insert(metric, limit(&client, metric, config.limit(metric)).await?);
     }
     Ok(Flags {
         limits: Limits::new(limits),
@@ -41,10 +43,13 @@ fn env_name(key: &str) -> Cow<'_, str> {
     format!("GDTOOLKIT_{}", key.replace('-', "_").to_uppercase()).into()
 }
 
-async fn limit(client: &Client, metric: Metric) -> Result<u32> {
+async fn limit(client: &Client, metric: Metric, default: u32) -> Result<u32> {
     let key = &format!("{}-threshold", metric.name());
-    let default = metric.default_limit().into();
-    let value = or_default(key, client.get_int_value(key, None, None).await, default)?;
+    let value = or_default(
+        key,
+        client.get_int_value(key, None, None).await,
+        default.into(),
+    )?;
     u32::try_from(value).with_context(|| format!("flag `{key}` is out of range: {value}"))
 }
 

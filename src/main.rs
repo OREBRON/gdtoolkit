@@ -9,6 +9,7 @@ use gdtoolkit::{
     analysis::{self, Analysis},
     baseline::Baseline,
     cli::Cli,
+    config::Config,
     exclude::Excludes,
     files::{self, Filter},
     flags,
@@ -30,13 +31,15 @@ async fn main() -> ExitCode {
 
 /// Returns whether everything is within the limits.
 async fn run(cli: Cli) -> Result<bool> {
-    let flags = flags::load().await?;
+    let config = Config::find(&cli.paths[0])?;
+    let flags = flags::load(&config).await?;
     let limits = cli.limits(&flags);
     let mut excludes = Excludes::default();
     excludes.add(&files::canonical(Path::new("."))?, &cli.exclude)?;
+    excludes.add(&config.folder, &config.exclude)?;
     let filter = Filter {
         shaders: flags.shader_analysis,
-        addons: cli.include_addons,
+        addons: cli.include_addons || config.include_addons,
         excludes,
     };
     let found = files::discover(&cli.paths, &filter)?;

@@ -21,9 +21,14 @@ fn project(name: &str, files: &[&str]) -> PathBuf {
 }
 
 fn run(folder: &Path, args: &[&str]) -> (i32, String) {
+    run_with(folder, args, &[])
+}
+
+fn run_with(folder: &Path, args: &[&str], env: &[(&str, &str)]) -> (i32, String) {
     let output = Command::new(env!("CARGO_BIN_EXE_gdtoolkit"))
         .current_dir(folder)
         .args(args)
+        .envs(env.iter().copied())
         .output()
         .unwrap();
     let text = String::from_utf8([output.stdout, output.stderr].concat()).unwrap();
@@ -84,4 +89,64 @@ fn invalid_patterns_are_errors() {
         output.contains("invalid exclude pattern `a[z-a]`"),
         "{output}"
     );
+}
+
+fn configure(folder: &Path, text: &str) {
+    fs::write(folder.join("gdtoolkit.toml"), text).unwrap();
+}
+
+#[test]
+fn config_excludes_relative_to_its_folder() {
+    let folder = project("config", &["a.gd", "tests/t.gd", "x/a.gd", "x/tests/t.gd"]);
+    configure(&folder, "exclude = [\"/tests\", \"x/a.gd\"]\n");
+    assert_eq!(files(&folder, &[]), ["a.gd", "x/tests/t.gd"]);
+    assert_eq!(
+        files(&folder.join("x"), &[]),
+        ["tests/t.gd"],
+        "found from a subfolder"
+    );
+    let from_outside = files(folder.parent().unwrap(), &["config"]);
+    assert_eq!(from_outside, ["config/a.gd", "config/x/tests/t.gd"]);
+    assert_eq!(
+        files(&folder, &["--exclude", "x"]),
+        ["a.gd"],
+        "both sources apply"
+    );
+}
+
+#[test]
+fn config_can_include_addons() {
+    let folder = project("config-addons", &["addons/a.gd"]);
+    assert_eq!(files(&folder, &[]).len(), 0);
+    configure(&folder, "include-addons = true\n");
+    assert_eq!(files(&folder, &[]).len(), 1);
+}
+
+#[test]
+fn limits_come_from_arguments_then_flags_then_config() {
+    let folder = project("config-limits", &["a.gd"]);
+    configure(&folder, "[limits]\nparameters = 9\nfile-lines = 7\n");
+    let limits = |args: &[&str], env: &[(&str, &str)]| run_with(&folder, args, env).1;
+    let flag = [("GDTOOLKIT_PARAMETERS_THRESHOLD", "8")];
+    assert!(limits(&[], &[]).contains(
+        "cognitive 15, cyclomatic 10, function-lines 50, parameters 9, nesting 4, file-lines 7\n"
+    ));
+    assert!(limits(&[], &flag).contains("parameters 8,"));
+    assert!(limits(&["--max-parameters", "7"], &flag).contains("parameters 7,"));
+}
+
+#[test]
+fn mistakes_in_the_config_are_errors() {
+    let folder = project("config-broken", &["a.gd"]);
+    for text in [
+        "exclud = []",
+        "[limits]\ncognitiv = 3",
+        "[limits]\nnesting = -1",
+        "exclude = \"tests\"",
+    ] {
+        configure(&folder, text);
+        let (code, output) = run(&folder, &[]);
+        assert_eq!(code, 2, "{text}");
+        assert!(output.contains("gdtoolkit.toml"), "{output}");
+    }
 }

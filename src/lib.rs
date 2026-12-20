@@ -5,6 +5,7 @@ pub mod baseline;
 pub mod cli;
 mod cognitive;
 mod collect;
+pub mod config;
 mod cyclomatic;
 pub mod exclude;
 pub mod files;
