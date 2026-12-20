@@ -6,6 +6,7 @@ pub mod cli;
 mod cognitive;
 mod collect;
 mod cyclomatic;
+pub mod exclude;
 pub mod files;
 pub mod finding;
 pub mod flags;

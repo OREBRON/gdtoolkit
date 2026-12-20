@@ -1,13 +1,14 @@
 use std::path::{Path, PathBuf};
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 use ignore::Walk;
 
-use crate::language::Language;
+use crate::{exclude::Excludes, language::Language};
 
 pub struct Filter {
     pub shaders: bool,
     pub addons: bool,
+    pub excludes: Excludes,
 }
 
 #[derive(Default)]
@@ -15,14 +16,19 @@ pub struct Found {
     pub files: Vec<(PathBuf, Language)>,
     /// Supported files left out because they are in an `addons` folder
     pub skipped_addons: usize,
+    /// Supported files left out by a pattern
+    pub excluded: usize,
 }
 
 /// Finds the supported files under `roots`, honoring `.gitignore` and skipping hidden folders.
 pub fn discover(roots: &[PathBuf], filter: &Filter) -> Result<Found> {
     let mut found = Found::default();
     for root in roots {
+        let real_root = canonical(root)?;
         for entry in Walk::new(root) {
-            found.add(entry?.path(), root, filter);
+            let path = entry?.into_path();
+            let inside = path.strip_prefix(root).unwrap_or(&path);
+            found.add(&path, &real_root, inside, filter);
         }
     }
     found.files.sort_by(|a, b| a.0.cmp(&b.0));
@@ -31,22 +37,25 @@ pub fn discover(roots: &[PathBuf], filter: &Filter) -> Result<Found> {
 }
 
 impl Found {
-    fn add(&mut self, path: &Path, root: &Path, filter: &Filter) {
+    /// `inside` is the part of `path` below the root. Folders above it do not count, so an
+    /// addon or an excluded folder can still be checked by passing its path.
+    fn add(&mut self, path: &Path, root: &Path, inside: &Path, filter: &Filter) {
         let Some(language) = supported(path, filter.shaders) else {
             return;
         };
-        if filter.addons || !is_addon(path, root) {
-            self.files.push((tidy(path), language));
-        } else {
+        if filter.excludes.contain(root, inside) {
+            self.excluded += 1;
+        } else if !filter.addons && inside.iter().any(|part| part == "addons") {
             self.skipped_addons += 1;
+        } else {
+            self.files.push((tidy(path), language));
         }
     }
 }
 
-/// Folders above `root` do not count, so an addon can still be checked by passing its path.
-fn is_addon(path: &Path, root: &Path) -> bool {
-    let inside = path.strip_prefix(root).unwrap_or(path);
-    inside.iter().any(|part| part == "addons")
+pub fn canonical(path: &Path) -> Result<PathBuf> {
+    path.canonicalize()
+        .with_context(|| format!("cannot resolve {}", path.display()))
 }
 
 /// `./a.gd` -> `a.gd`

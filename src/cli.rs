@@ -53,6 +53,10 @@ pub struct Cli {
     #[arg(long)]
     max_file_lines: Option<u32>,
 
+    /// Leave out files matching PATTERN, written as in .gitignore; can be repeated
+    #[arg(long, value_name = "PATTERN")]
+    pub exclude: Vec<String>,
+
     /// Also check third-party code in `addons` folders
     #[arg(long)]
     pub include_addons: bool,

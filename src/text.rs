@@ -35,6 +35,9 @@ impl Display for Summary {
             let skipped = self.skipped_addons;
             write!(f, " Skipped {skipped} in addons/; use --include-addons.")?;
         }
+        if self.excluded > 0 {
+            write!(f, " Excluded {} by pattern.", self.excluded)?;
+        }
         if self.hidden > 0 {
             let shown = self.shown;
             write!(

@@ -9,6 +9,7 @@ use gdtoolkit::{
     analysis::{self, Analysis},
     baseline::Baseline,
     cli::Cli,
+    exclude::Excludes,
     files::{self, Filter},
     flags,
     limits::Limits,
@@ -31,9 +32,12 @@ async fn main() -> ExitCode {
 async fn run(cli: Cli) -> Result<bool> {
     let flags = flags::load().await?;
     let limits = cli.limits(&flags);
+    let mut excludes = Excludes::default();
+    excludes.add(&files::canonical(Path::new("."))?, &cli.exclude)?;
     let filter = Filter {
         shaders: flags.shader_analysis,
         addons: cli.include_addons,
+        excludes,
     };
     let found = files::discover(&cli.paths, &filter)?;
     let analyses = found
@@ -46,6 +50,7 @@ async fn run(cli: Cli) -> Result<bool> {
     }
     let mut report = check(&cli, &analyses, limits)?;
     report.summary.skipped_addons = found.skipped_addons;
+    report.summary.excluded = found.excluded;
     print!("{}", report.render(cli.format)?);
     Ok(report.passed)
 }

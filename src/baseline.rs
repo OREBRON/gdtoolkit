@@ -8,7 +8,7 @@ use std::{
 
 use anyhow::{Context, Result};
 
-use crate::{analysis::Analysis, limits::Limits, metric::Scores};
+use crate::{analysis::Analysis, files::canonical, limits::Limits, metric::Scores};
 
 /// The scores recorded for each entry of a file
 pub type Known = BTreeMap<String, Scores>;
@@ -83,9 +83,4 @@ impl Baseline {
         let parts: Vec<_> = relative.iter().map(|part| part.to_string_lossy()).collect();
         Ok(parts.join("/"))
     }
-}
-
-fn canonical(path: &Path) -> Result<PathBuf> {
-    path.canonicalize()
-        .with_context(|| format!("cannot resolve {}", path.display()))
 }
