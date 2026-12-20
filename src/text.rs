@@ -3,8 +3,7 @@
 use std::fmt::{self, Display, Formatter};
 
 use crate::{
-    finding::{Finding, Measured, Status},
-    limits::Limits,
+    finding::{Finding, Status},
     metric::Metric,
     report::Report,
 };
@@ -28,36 +27,32 @@ impl Display for Report {
 }
 
 impl Report {
-    /// Lists the exceeded metrics, or all of them with `show_all`.
     fn describe(&self, finding: &Finding) -> String {
         let Finding {
             path, line, name, ..
         } = finding;
         let scores: Vec<_> = finding
-            .metrics
+            .scores
             .iter()
-            .filter(|(_, measured)| measured.exceeded || self.show_all)
-            .map(|(metric, measured)| describe_score(*metric, measured, &self.limits))
+            .map(|(metric, score)| self.describe_score(finding, *metric, *score))
             .collect();
         let status = label(finding.status);
         format!("{path}:{line}: {status} {name}: {}", scores.join(", "))
     }
+
+    fn describe_score(&self, finding: &Finding, metric: Metric, score: u32) -> String {
+        let limit = match finding.baseline.get(&metric) {
+            Some(raised) => format!("baseline limit {raised}"),
+            None => format!("limit {}", self.limits.get(metric)),
+        };
+        format!("{} {score} ({limit})", metric.name())
+    }
 }
 
-fn describe_score(metric: Metric, measured: &Measured, limits: &Limits) -> String {
-    let Measured { score, limit, .. } = measured;
-    let source = if *limit > limits.get(metric) {
-        "baseline limit"
-    } else {
-        "limit"
-    };
-    format!("{} {score} ({source} {limit})", metric.name())
-}
-
-fn label(status: Status) -> &'static str {
+fn label(status: Option<Status>) -> &'static str {
     match status {
-        Status::Ok => "OK",
-        Status::Accepted => "ACCEPTED",
-        Status::Failed => "FAIL",
+        Some(Status::Ok) => "OK",
+        Some(Status::Accepted) => "ACCEPTED",
+        Some(Status::Failed) | None => "FAIL",
     }
 }

@@ -83,6 +83,17 @@ fn worse_functions_fail() {
 }
 
 #[test]
+fn json_names_the_raised_limit() {
+    let folder = project("raised", &function("bad", 3));
+    assert_eq!(run(&folder, &["--write-baseline", "known.json"]).0, 0);
+    project("raised", &function("bad", 4));
+    let (_, output) = run(&folder, &["--baseline", "known.json", "--format", "json"]);
+    let json: serde_json::Value = serde_json::from_str(&output).unwrap();
+    assert_eq!(json["findings"][0]["cognitive"], 4);
+    assert_eq!(json["findings"][0]["baseline"]["cognitive"], 3);
+}
+
+#[test]
 fn new_violations_fail() {
     let after = function("bad", 3) + &function("new", 2);
     let (code, output) = compare("new", &function("bad", 3), &after);

@@ -1,8 +1,6 @@
-use std::{collections::BTreeMap, path::Path};
-
 use serde::Serialize;
 
-use crate::{analysis::Entry, limits::Limits, metric::Metric};
+use crate::metric::Scores;
 
 /// The verdict on one file or function
 #[derive(Serialize)]
@@ -10,8 +8,14 @@ pub struct Finding {
     pub path: String,
     pub line: usize,
     pub name: String,
-    pub status: Status,
-    pub metrics: BTreeMap<Metric, Measured>,
+    /// Left out unless everything is listed, because all findings are failures then
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub status: Option<Status>,
+    #[serde(flatten)]
+    pub scores: Scores,
+    /// The limits that the baseline raised for this entry
+    #[serde(skip_serializing_if = "Scores::is_empty")]
+    pub baseline: Scores,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Serialize)]
@@ -21,35 +25,4 @@ pub enum Status {
     /// Over the normal limit, but no worse than the baseline
     Accepted,
     Failed,
-}
-
-#[derive(Serialize)]
-pub struct Measured {
-    pub score: u32,
-    pub limit: u32,
-    pub exceeded: bool,
-}
-
-impl Finding {
-    pub fn new(path: &Path, entry: &Entry, allowed: &Limits, status: Status) -> Self {
-        let measured = |(&metric, &score)| {
-            let limit = allowed.get(metric);
-            let exceeded = score > limit;
-            (
-                metric,
-                Measured {
-                    score,
-                    limit,
-                    exceeded,
-                },
-            )
-        };
-        Self {
-            path: path.display().to_string(),
-            line: entry.line,
-            name: entry.name.clone(),
-            status,
-            metrics: entry.scores.iter().map(measured).collect(),
-        }
-    }
 }

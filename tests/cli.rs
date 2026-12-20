@@ -87,9 +87,21 @@ fn json_carries_the_same_findings() {
         (&finding["line"], &finding["name"]),
         (&1.into(), &"f".into())
     );
-    assert_eq!(finding["status"], "failed");
-    let cognitive = serde_json::json!({"score": 1, "limit": 0, "exceeded": true});
-    assert_eq!(finding["metrics"]["cognitive"], cognitive);
+    assert_eq!(finding["cognitive"], 1);
+    assert_eq!(finding.as_object().unwrap().len(), 4, "{finding}");
+}
+
+#[test]
+fn json_lists_every_score_with_all() {
+    let (_, output) = run("json-all", &["--format", "json", "--all"], &[]);
+    let json: serde_json::Value = serde_json::from_str(&output).unwrap();
+    let is_f = |finding: &&serde_json::Value| finding["name"] == "f";
+    let finding = json["findings"].as_array().unwrap().iter().find(is_f);
+    let finding = finding.unwrap();
+    assert_eq!(
+        (&finding["status"], &finding["nesting"]),
+        (&"ok".into(), &1.into())
+    );
 }
 
 #[test]
