@@ -127,6 +127,7 @@ fn file_length_is_covered() {
     let limit = ["--max-file-lines", "2"];
     let (code, output) = run(&folder, &limit);
     assert_eq!(code, 1);
+    assert!(output.starts_with("src/a.gd:"), "{output}");
     assert!(
         output.contains("a.gd:1: FAIL <file>: file-lines 3 (limit 2)\n"),
         "{output}"

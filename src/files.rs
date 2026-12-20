@@ -11,12 +11,17 @@ pub fn discover(roots: &[PathBuf], shaders: bool) -> Result<Vec<(PathBuf, Langua
     for entry in roots.iter().flat_map(Walk::new) {
         let path = entry?.into_path();
         if let Some(language) = supported(&path, shaders) {
-            found.push((path, language));
+            found.push((tidy(&path), language));
         }
     }
     found.sort_by(|a, b| a.0.cmp(&b.0));
     found.dedup();
     Ok(found)
+}
+
+/// `./a.gd` -> `a.gd`
+fn tidy(path: &Path) -> PathBuf {
+    path.strip_prefix(".").unwrap_or(path).to_path_buf()
 }
 
 fn supported(path: &Path, shaders: bool) -> Option<Language> {
