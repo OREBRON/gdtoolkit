@@ -61,6 +61,7 @@ fn check(cli: &Cli, analyses: &[(Analysis, PathBuf)], limits: Limits) -> Result<
         let known = baseline.as_ref().map(|b| b.known(path)).transpose()?;
         report.add(path, analysis, &known.unwrap_or_default());
     }
+    report.rank();
     print!("{}", report.render(cli.format)?);
     Ok(report.passed)
 }

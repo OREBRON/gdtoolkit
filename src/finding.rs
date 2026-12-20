@@ -16,6 +16,8 @@ pub struct Finding {
     /// The limits that the baseline raised for this entry
     #[serde(skip_serializing_if = "Scores::is_empty")]
     pub baseline: Scores,
+    #[serde(skip)]
+    pub severity: f64,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Serialize)]

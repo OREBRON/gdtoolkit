@@ -17,6 +17,7 @@ pub mod metric;
 mod nesting;
 mod parameters;
 mod parse;
+mod rank;
 mod recursion;
 pub mod report;
 mod rules;

@@ -94,6 +94,18 @@ fn json_names_the_raised_limit() {
 }
 
 #[test]
+fn the_worst_findings_come_first() {
+    let source = function("bad", 2) + &function("worst", 9) + &function("worse", 4);
+    let (_, output) = run(&project("ranked", &source), &[]);
+    let names: Vec<_> = output
+        .lines()
+        .skip(2)
+        .map(|line| line.split([' ', ':']).nth(2).unwrap())
+        .collect();
+    assert_eq!(names, ["worst", "worse", "bad"]);
+}
+
+#[test]
 fn new_violations_fail() {
     let after = function("bad", 3) + &function("new", 2);
     let (code, output) = compare("new", &function("bad", 3), &after);

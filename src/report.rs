@@ -10,6 +10,7 @@ use crate::{
     finding::{Finding, Status},
     limits::Limits,
     metric::{Metric, Scores},
+    rank,
 };
 
 /// The outcome of a run, independent of how it is printed.
@@ -97,6 +98,7 @@ impl Report {
                 .map(|&m| (m, allowed.get(m)))
                 .collect(),
             scores,
+            severity: rank::severity(&entry.scores, &self.limits),
         }
     }
 
