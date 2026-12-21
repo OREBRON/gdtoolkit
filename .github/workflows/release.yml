@@ -23,18 +23,20 @@ jobs:
     strategy:
       matrix:
         include:
-          - { name: linux-x86_64, os: ubuntu-latest, target: x86_64-unknown-linux-musl }
+          - { name: linux-x86_64, os: [self-hosted, Linux, X64], target: x86_64-unknown-linux-musl }
           - { name: windows-x86_64, os: windows-latest, target: x86_64-pc-windows-msvc }
           - { name: macos-arm64, os: macos-latest, target: aarch64-apple-darwin }
           - { name: macos-x86_64, os: macos-latest, target: x86_64-apple-darwin }
     env:
       # Needs no C runtime to be installed on the user's machine
       CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
+      # The self-hosted runner has no musl-gcc. The C parsers build with gcc as well,
+      # without the checked functions that only glibc provides.
+      CC_x86_64_unknown_linux_musl: gcc
+      CFLAGS_x86_64_unknown_linux_musl: -U_FORTIFY_SOURCE
     steps:
       - uses: actions/checkout@v7
-      - run: rustup toolchain install stable --profile minimal --target ${{ matrix.target }}
-      - if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - run: rustup target add --toolchain stable ${{ matrix.target }}
       - run: cargo +stable test --locked
       - run: cargo +stable build --release --locked --target ${{ matrix.target }}
       - run: scripts/package.sh ${{ matrix.target }} ${{ matrix.name }}
@@ -46,7 +48,7 @@ jobs:
 
   draft:
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64]
     permissions:
       contents: write
     steps:
