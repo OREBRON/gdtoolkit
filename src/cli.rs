@@ -77,7 +77,8 @@ pub struct Cli {
     #[arg(long, value_name = "FILE")]
     pub baseline: Option<PathBuf>,
 
-    /// Record the files and functions over a limit in FILE instead of failing on them
+    /// Record the files and functions over a limit in FILE instead of failing on them;
+    /// an existing FILE only gets stricter: scores go down, nothing is added
     #[arg(long, value_name = "FILE", conflicts_with_all = ["baseline", "format"])]
     pub write_baseline: Option<PathBuf>,
 }

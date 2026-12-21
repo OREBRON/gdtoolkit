@@ -102,9 +102,12 @@ gdtoolkit --baseline complexity.json .         # CI'da çalıştır
 - Fonksiyonlar satır numarasıyla değil, dosya ve adla eşleşir. Adı ya da dosyası değişen fonksiyon
   yeni sayılır.
 - Yollar baseline dosyasının klasörüne göre saklanır; dosyayı projenin kök klasörüne koy.
-- Kaydedildikten sonra eklenen bir metrik için normal sınır geçerlidir; gerekirse baseline'ı yeniden yaz.
-- `--write-baseline` dosyayı baştan yazar. Kodu iyileştirdikten sonra, her zamanki yollarla yeniden
-  çalıştırırsan izin verilen değerler de düşer.
+- Kaydedildikten sonra eklenen bir metrik için normal sınır geçerlidir.
+- Dosya zaten varsa `--write-baseline` onu yalnızca sıkılaştırır: düşen değerleri indirir, düzelen
+  fonksiyonları ve silinen dosyaları çıkarır. Yeni ihlal eklemez, değer yükseltmez; böyle ihlaller
+  varsa sayısını yazar ve `1` ile çıkar.
+- Taranmayan ya da söz dizimi hatası olan dosyaların kayıtlarına dokunulmaz.
+- Baseline'ı bilerek sıfırlamak için dosyayı silip yeniden oluştur.
 
 ## Feature flag'ler
 

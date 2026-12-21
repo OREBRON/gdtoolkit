@@ -17,6 +17,8 @@ use gdtoolkit::{
     report::Report,
 };
 
+type Analyses = [(Analysis, PathBuf)];
+
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> ExitCode {
     match run(Cli::parse()).await {
@@ -49,34 +51,56 @@ async fn run(cli: Cli) -> Result<bool> {
         .map(|(path, language)| Ok((analysis::analyze_file(&path, language)?, path)))
         .collect::<Result<Vec<_>>>()?;
     if let Some(file) = &cli.write_baseline {
-        return write_baseline(file, &analyses, &limits);
+        return write_baseline(&cli, file, &analyses, limits);
     }
-    let mut report = check(&cli, &analyses, limits)?;
+    let baseline = cli.baseline.as_deref().map(Baseline::load).transpose()?;
+    let mut report = check(&cli, &analyses, limits, baseline.as_ref())?;
     report.summary.skipped_addons = found.skipped_addons;
     report.summary.excluded = found.excluded;
     print!("{}", report.render(cli.format)?);
     Ok(report.passed)
 }
 
-fn write_baseline(file: &Path, analyses: &[(Analysis, PathBuf)], limits: &Limits) -> Result<bool> {
-    let mut baseline = Baseline::new(file)?;
-    for (analysis, path) in analyses {
-        baseline.record(path, analysis, limits)?;
-    }
+/// Returns whether the baseline covers everything over a limit.
+fn write_baseline(cli: &Cli, file: &Path, analyses: &Analyses, limits: Limits) -> Result<bool> {
+    let baseline = updated_baseline(file, analyses, &limits)?;
+    let report = check(cli, analyses, limits, Some(&baseline))?;
     baseline.save(file)?;
-    println!(
-        "{} violations recorded in {}",
-        baseline.len(),
-        file.display()
-    );
-    Ok(true)
+    let (recorded, file) = (baseline.len(), file.display());
+    println!("{recorded} violations recorded in {file}");
+    if !report.passed {
+        let refused = report.summary.failed;
+        println!("{refused} new or worse, not added; use --baseline {file} to list them");
+    }
+    Ok(report.passed)
 }
 
-fn check(cli: &Cli, analyses: &[(Analysis, PathBuf)], limits: Limits) -> Result<Report> {
-    let baseline = cli.baseline.as_deref().map(Baseline::load).transpose()?;
+/// An existing baseline can only get stricter.
+fn updated_baseline(file: &Path, analyses: &Analyses, limits: &Limits) -> Result<Baseline> {
+    if !file.exists() {
+        let mut baseline = Baseline::new(file)?;
+        for (analysis, path) in analyses {
+            baseline.record(path, analysis, limits)?;
+        }
+        return Ok(baseline);
+    }
+    let mut baseline = Baseline::load(file)?;
+    for (analysis, path) in analyses {
+        baseline.tighten(path, analysis, limits)?;
+    }
+    baseline.forget_deleted();
+    Ok(baseline)
+}
+
+fn check(
+    cli: &Cli,
+    analyses: &Analyses,
+    limits: Limits,
+    baseline: Option<&Baseline>,
+) -> Result<Report> {
     let mut report = Report::new(limits, cli.all);
     for (analysis, path) in analyses {
-        let known = baseline.as_ref().map(|b| b.known(path)).transpose()?;
+        let known = baseline.map(|b| b.known(path)).transpose()?;
         report.add(path, analysis, &known.unwrap_or_default());
     }
     report.rank(cli.shown());

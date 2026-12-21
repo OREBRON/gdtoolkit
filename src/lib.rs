@@ -25,4 +25,5 @@ mod render;
 pub mod report;
 mod rules;
 mod text;
+mod tighten;
 mod tree;

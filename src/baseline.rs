@@ -8,7 +8,13 @@ use std::{
 
 use anyhow::{Context, Result};
 
-use crate::{analysis::Analysis, files::canonical, limits::Limits, metric::Scores};
+use crate::{
+    analysis::Analysis,
+    files::canonical,
+    limits::Limits,
+    metric::Scores,
+    tighten::{over_limit, tightened},
+};
 
 /// The scores recorded for each entry of a file
 pub type Known = BTreeMap<String, Scores>;
@@ -46,14 +52,40 @@ impl Baseline {
 
     /// Adds the entries of `path` that exceed `limits`.
     pub fn record(&mut self, path: &Path, analysis: &Analysis, limits: &Limits) -> Result<()> {
-        let over_limit = analysis.entries().filter(|f| limits.exceeded_by(&f.scores));
-        let known: Known = over_limit
+        let known: Known = over_limit(analysis, limits)
             .map(|f| (f.name.clone(), f.scores.clone()))
             .collect();
         if !known.is_empty() {
             self.files.insert(self.key(path)?, known);
         }
         Ok(())
+    }
+
+    /// Lowers the scores recorded for `path` and drops what is within `limits` now.
+    /// Never adds an entry or raises a score.
+    pub fn tighten(&mut self, path: &Path, analysis: &Analysis, limits: &Limits) -> Result<()> {
+        let key = self.key(path)?;
+        // Functions may be missing or measured wrong after a syntax error.
+        if analysis.has_syntax_errors {
+            return Ok(());
+        }
+        let Some(old) = self.files.remove(&key) else {
+            return Ok(());
+        };
+        let known = tightened(&old, analysis, limits);
+        if !known.is_empty() {
+            self.files.insert(key, known);
+        }
+        Ok(())
+    }
+
+    /// Drops the files that no longer exist.
+    pub fn forget_deleted(&mut self) {
+        let root = &self.root;
+        self.files.retain(|file, _| {
+            let relative: PathBuf = file.split('/').collect();
+            root.join(relative).exists()
+        });
     }
 
     /// The entries recorded for `path`
