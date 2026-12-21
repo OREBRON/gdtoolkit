@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
-use ignore::Walk;
+use ignore::WalkBuilder;
 
 use crate::{exclude::Excludes, language::Language};
 
@@ -25,7 +25,9 @@ pub fn discover(roots: &[PathBuf], filter: &Filter) -> Result<Found> {
     let mut found = Found::default();
     for root in roots {
         let real_root = canonical(root)?;
-        for entry in Walk::new(root) {
+        // Also honor `.gitignore` in projects that are not git repositories
+        let walk = WalkBuilder::new(root).require_git(false).build();
+        for entry in walk {
             let path = entry?.into_path();
             let inside = path.strip_prefix(root).unwrap_or(&path);
             found.add(&path, &real_root, inside, filter);

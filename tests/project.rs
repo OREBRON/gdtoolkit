@@ -150,3 +150,15 @@ fn mistakes_in_the_config_are_errors() {
         assert!(output.contains("gdtoolkit.toml"), "{output}");
     }
 }
+
+#[test]
+fn gitignore_applies_outside_git_repositories() {
+    let folder = std::env::temp_dir().join(format!("gdtoolkit-ignore-{}", std::process::id()));
+    fs::create_dir_all(folder.join("build")).unwrap();
+    fs::write(folder.join(".gitignore"), "build/\n").unwrap();
+    fs::write(folder.join("a.gd"), BAD).unwrap();
+    fs::write(folder.join("build/b.gd"), BAD).unwrap();
+    let found = files(&folder, &[]);
+    fs::remove_dir_all(&folder).unwrap();
+    assert_eq!(found, ["a.gd"]);
+}
