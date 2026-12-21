@@ -28,6 +28,7 @@ enemy.gd:20 attack: cognitive 53 (baseline 52)
 |---|---|
 | `--limit N` | En kötü N ihlali gösterir. Varsayılan 50, `0` hepsi |
 | `--all` | Sorunsuzlar dahil her şeyi bütün metrikleriyle listeler |
+| `--exclude KALIP` | Kalıba uyan dosyaları atlar, tekrarlanabilir |
 | `--include-addons` | Normalde atlanan `addons/` klasörlerini de denetler |
 | `--format text` | Varsayılan metin |
 | `--format json` | Tek JSON belgesi |
@@ -41,7 +42,7 @@ enemy.gd:20 attack: cognitive 53 (baseline 52)
 `--format jsonl`:
 
 ```json
-{"passed":false,"summary":{"files":90,"functions":800,"failed":120,"accepted":7,"shown":50,"hidden":70,"skipped_addons":0},"limits":{"cognitive":15,"cyclomatic":10,"function-lines":50,"parameters":5,"nesting":4,"file-lines":500},"syntax_errors":[]}
+{"passed":false,"summary":{"files":90,"functions":800,"failed":120,"accepted":7,"shown":50,"hidden":70,"skipped_addons":0,"excluded":0},"limits":{"cognitive":15,"cyclomatic":10,"function-lines":50,"parameters":5,"nesting":4,"file-lines":500},"syntax_errors":[]}
 {"path":"player.gd","line":36,"name":"_process","cognitive":84,"nesting":5}
 {"path":"enemy.gd","line":20,"name":"attack","cognitive":53,"baseline":{"cognitive":52}}
 ```
@@ -66,6 +67,28 @@ enemy.gd:20 attack: cognitive 53 (baseline 52)
 
 Boş satırlar ve yorumlar satır sayısına girmez. Sınıra eşit değer geçer, üstü ihlaldir.
 
+## Proje ayarları
+
+Projenin kök klasörüne konan `gdtoolkit.toml` her çalıştırmada okunur. Bütün alanlar isteğe bağlıdır:
+
+```toml
+exclude = ["tests", "*_generated.gd"]
+include-addons = false
+
+[limits]
+cognitive = 20
+file-lines = 800
+```
+
+- Dosya, verilen ilk yolun klasöründen başlayarak yukarı doğru aranır; en yakındaki kullanılır.
+- `exclude` kalıpları `.gitignore` kurallarıyla yazılır: `tests` her düzeydeki `tests` klasörünü,
+  `/tests` yalnızca kökteki klasörü atlar. Dosyadaki kalıplar dosyanın klasörüne, `--exclude`
+  kalıpları çalışılan klasöre göredir. İkisi birlikte uygulanır.
+- Varsayılan olarak `tests` dahil hiçbir kalıp atlanmaz; yalnızca `addons/` atlanır.
+- Komut satırında açıkça verilen dosya ya da klasör, kalıba uysa bile denetlenir.
+- Sınırlarda öncelik sırası: komut satırı, feature flag, `gdtoolkit.toml`, varsayılan.
+- Bilinmeyen bir alan ya da hatalı değer hatadır (çıkış kodu `2`).
+
 ## Baseline
 
 Mevcut bir projede eski ihlalleri kaydedip yalnızca yeni ya da kötüleşen dosya ve fonksiyonlarda hata almak için:
@@ -87,7 +110,7 @@ gdtoolkit --baseline complexity.json .         # CI'da çalıştır
 
 Ayarlar [OpenFeature](https://openfeature.dev) ile okunur. Varsayılan provider ortam değişkenleridir;
 flagd, OFREP vb. için `src/flags.rs` içindeki provider'ı değiştirmek yeterlidir.
-Komut satırı seçenekleri flag'lerden önceliklidir.
+Komut satırı seçenekleri flag'lerden, flag'ler `gdtoolkit.toml`'dan önceliklidir.
 
 | Flag | Ortam değişkeni | Varsayılan |
 |---|---|---|
