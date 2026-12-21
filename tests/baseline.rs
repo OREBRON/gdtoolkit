@@ -1,35 +1,8 @@
-use std::{
-    fs,
-    path::{Path, PathBuf},
-    process::Command,
-};
+mod common;
 
-/// A function with cognitive complexity 1 per `if`.
-fn function(name: &str, ifs: usize) -> String {
-    format!("func {name}(a):\n{}", "\tif a:\n\t\tpass\n".repeat(ifs))
-}
+use std::fs;
 
-fn project(name: &str, source: &str) -> PathBuf {
-    let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
-    fs::create_dir_all(folder.join("src")).unwrap();
-    fs::write(folder.join("src/a.gd"), source).unwrap();
-    folder
-}
-
-/// Runs the binary inside `folder` with a cognitive limit of 1.
-fn run(folder: &Path, args: &[&str]) -> (i32, String) {
-    let output = Command::new(env!("CARGO_BIN_EXE_gdtoolkit"))
-        .current_dir(folder)
-        .args(["--max-cognitive", "1"])
-        .args(args)
-        .output()
-        .unwrap();
-    let text = [output.stdout, output.stderr].concat();
-    (
-        output.status.code().unwrap(),
-        String::from_utf8(text).unwrap().replace('\\', "/"),
-    )
-}
+use common::{edit, function, project, run};
 
 #[test]
 fn records_only_violations() {
@@ -59,7 +32,7 @@ fn files_outside_the_baseline_folder_are_rejected() {
 fn compare(name: &str, before: &str, after: &str) -> (i32, String) {
     let folder = project(name, before);
     assert_eq!(run(&folder, &["--write-baseline", "known.json"]).0, 0);
-    project(name, after);
+    edit(&folder, after);
     run(&folder, &["--baseline", "known.json"])
 }
 
@@ -86,7 +59,7 @@ fn worse_functions_fail() {
 fn json_names_the_raised_limit() {
     let folder = project("raised", &function("bad", 3));
     assert_eq!(run(&folder, &["--write-baseline", "known.json"]).0, 0);
-    project("raised", &function("bad", 4));
+    edit(&folder, &function("bad", 4));
     let (_, output) = run(&folder, &["--baseline", "known.json", "--format", "json"]);
     let json: serde_json::Value = serde_json::from_str(&output).unwrap();
     assert_eq!(json["findings"][0]["cognitive"], 4);
@@ -185,6 +158,6 @@ fn file_length_is_covered() {
     assert_eq!(run(&folder, &write).0, 0);
     let known = [&limit[..], &["--baseline", "known.json"]].concat();
     assert_eq!(run(&folder, &known).0, 0);
-    project("length", &function("f", 2));
+    edit(&folder, &function("f", 2));
     assert_eq!(run(&folder, &known).0, 1);
 }

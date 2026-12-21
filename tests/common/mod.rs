@@ -1,0 +1,42 @@
+//! Runs the binary on small projects.
+
+use std::{
+    fs,
+    path::{Path, PathBuf},
+    process::Command,
+};
+
+/// A function with cognitive complexity 1 per `if`.
+pub fn function(name: &str, ifs: usize) -> String {
+    format!("func {name}(a):\n{}", "\tif a:\n\t\tpass\n".repeat(ifs))
+}
+
+/// Creates a project without anything left from an earlier run.
+pub fn project(name: &str, source: &str) -> PathBuf {
+    let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
+    if folder.exists() {
+        fs::remove_dir_all(&folder).unwrap();
+    }
+    fs::create_dir_all(folder.join("src")).unwrap();
+    edit(&folder, source);
+    folder
+}
+
+pub fn edit(folder: &Path, source: &str) {
+    fs::write(folder.join("src/a.gd"), source).unwrap();
+}
+
+/// Runs the binary inside `folder` with a cognitive limit of 1.
+pub fn run(folder: &Path, args: &[&str]) -> (i32, String) {
+    let output = Command::new(env!("CARGO_BIN_EXE_gdtoolkit"))
+        .current_dir(folder)
+        .args(["--max-cognitive", "1"])
+        .args(args)
+        .output()
+        .unwrap();
+    let text = [output.stdout, output.stderr].concat();
+    (
+        output.status.code().unwrap(),
+        String::from_utf8(text).unwrap().replace('\\', "/"),
+    )
+}
