@@ -3,6 +3,7 @@ use serde::Serialize;
 
 use crate::{
     cli::Format,
+    finding::SyntaxError,
     limits::Limits,
     report::{Report, Summary},
 };
@@ -13,7 +14,7 @@ struct Head<'a> {
     passed: bool,
     summary: &'a Summary,
     limits: &'a Limits,
-    syntax_errors: &'a [String],
+    syntax_errors: &'a [SyntaxError],
 }
 
 impl Report {

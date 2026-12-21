@@ -15,7 +15,7 @@ fn scores(function: &Entry) -> (u32, u32) {
 fn measure(body: &str) -> (u32, u32) {
     let source = format!("func f(a, b, c):\n\t{}\n", body.replace('\n', "\n\t"));
     let analysis = analyze(&source, Language::GdScript).unwrap();
-    assert!(!analysis.has_syntax_errors, "{source}");
+    assert_eq!(analysis.syntax_error, None, "{source}");
     let [function] = &analysis.functions[..] else {
         panic!("expected one function")
     };

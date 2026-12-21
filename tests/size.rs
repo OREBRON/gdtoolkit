@@ -6,7 +6,7 @@ use gdtoolkit::{
 
 fn first(source: &str, language: Language) -> Entry {
     let analysis = analyze(source, language).unwrap();
-    assert!(!analysis.has_syntax_errors, "{source}");
+    assert_eq!(analysis.syntax_error, None, "{source}");
     analysis.functions.into_iter().next().unwrap()
 }
 

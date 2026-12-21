@@ -36,8 +36,8 @@ Decisions made with agents in mind:
 
 - **Short output:** Each finding is one line with only the metrics over their limit. Only the 50
   worst are shown by default, so the context does not fill up.
-- **Clear result:** The first line starts with `PASS` or `FAIL`, and the [exit code](#commands) says
-  the same.
+- **Clear result:** The first line starts with `PASS`, `FAIL` or, if a file could not be fully read,
+  `INCOMPLETE`.
 - **No comment to silence a finding:** Nothing written in the code can hide a violation.
 - **A baseline never gets looser:** An existing baseline takes no new violations and no higher scores.
 
@@ -53,7 +53,7 @@ gdtoolkit --all player.gd          # every score, also those within the limits
 gdtoolkit --max-cognitive 20       # change a limit for this run
 ```
 
-Exit code: `0` within the limits, `1` at least one limit exceeded, `2` error.
+Exit code: `0` no limit exceeded (`PASS` or `INCOMPLETE`), `1` at least one limit exceeded, `2` error.
 Files covered by `.gitignore`, hidden folders and `addons/` are skipped.
 
 ## Output
@@ -95,7 +95,8 @@ The exit code covers all findings, also those that are not shown.
 
 - A finding only has the metrics over their limit. `baseline` shows the limits raised by the baseline.
 - `--all` adds every metric and a `status` (`ok`, `accepted`, `failed`).
-- `syntax_errors` lists the files whose scores may be wrong.
+- `syntax_errors` lists the files whose scores may be wrong, each with its `path` and the `line` where
+  the parser lost track. If it is not empty, `passed: true` corresponds to `INCOMPLETE`.
 - Errors (exit code `2`) are written to stderr as plain text in every format.
 
 ## Metrics
@@ -190,8 +191,10 @@ The cognitive rules follow the SonarSource definition, adapted to GDScript for `
 lambdas. Lambdas count toward the function they are in. Indirect recursion and shader `#if` blocks
 are not counted.
 
-For syntax that the grammar does not know (such as `$%Node`), a warning is printed for the file; its
-scores may be approximate.
+A file with a mistake (such as a missing `:`) or with syntax that the grammar does not know (such as
+`$%Node`) gets a `WARNING` with the line, because its scores may be wrong. The verdict is then
+`INCOMPLETE` instead of `PASS`. The exit code stays `0`, because the tool cannot tell whether the code
+is valid.
 
 ## Development
 

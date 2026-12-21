@@ -1,7 +1,9 @@
+use std::iter;
+
 use tree_sitter::Node;
 
 use super::{Role, Rules};
-use crate::tree::{Field, text};
+use crate::tree::{Field, children, text};
 
 pub struct GdScript;
 
@@ -41,6 +43,16 @@ impl Rules for GdScript {
         Some(name.map_or(fallback, |name| text(name, source)))
     }
 
+    /// Only abstract functions have no body, but the grammar also accepts a forgotten colon
+    /// and then puts the body outside the function.
+    fn lost_its_body(&self, node: Node, source: &str) -> bool {
+        let is_function = matches!(
+            node.kind(),
+            "function_definition" | "constructor_definition"
+        );
+        is_function && node.child_by_field_name("body").is_none() && !is_abstract(node, source)
+    }
+
     fn scope_name<'a>(&self, node: Node, source: &'a str) -> Option<&'a str> {
         matches!(node.kind(), "class_definition" | "variable_statement")
             .then(|| node.child_by_field_name("name"))
@@ -54,4 +66,18 @@ fn is_catch_all(section: Node, source: &str) -> bool {
     section
         .named_child(0)
         .is_some_and(|pattern| pattern.kind() == "pattern_binding" || text(pattern, source) == "_")
+}
+
+/// Annotations are inside the function, or in front of it when they are on their own line.
+fn is_abstract(function: Node, source: &str) -> bool {
+    let inside = children(function)
+        .into_iter()
+        .filter(|(_, child)| child.kind() == "annotations")
+        .flat_map(|(_, annotations)| children(annotations))
+        .map(|(_, annotation)| annotation);
+    let before = iter::successors(function.prev_named_sibling(), Node::prev_named_sibling)
+        .take_while(|node| node.kind() == "annotation");
+    inside
+        .chain(before)
+        .any(|annotation| text(annotation, source) == "@abstract")
 }

@@ -66,7 +66,7 @@ impl Baseline {
     pub fn tighten(&mut self, path: &Path, analysis: &Analysis, limits: &Limits) -> Result<()> {
         let key = self.key(path)?;
         // Functions may be missing or measured wrong after a syntax error.
-        if analysis.has_syntax_errors {
+        if analysis.syntax_error.is_some() {
             return Ok(());
         }
         let Some(old) = self.files.remove(&key) else {

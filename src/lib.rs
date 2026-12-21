@@ -24,6 +24,7 @@ mod recursion;
 mod render;
 pub mod report;
 mod rules;
+mod syntax;
 mod text;
 mod tighten;
 mod tree;

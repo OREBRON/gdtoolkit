@@ -20,6 +20,13 @@ pub struct Finding {
     pub severity: f64,
 }
 
+/// Where a file could not be read, so that its scores may be wrong
+#[derive(Serialize)]
+pub struct SyntaxError {
+    pub path: String,
+    pub line: usize,
+}
+
 #[derive(Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Status {

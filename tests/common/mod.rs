@@ -1,5 +1,8 @@
 //! Runs the binary on small projects.
 
+// Not every test file uses every helper.
+#![allow(dead_code)]
+
 use std::{
     fs,
     path::{Path, PathBuf},

@@ -5,7 +5,7 @@ use serde::Serialize;
 use crate::{
     analysis::{Analysis, Entry},
     baseline::Known,
-    finding::{Finding, Status},
+    finding::{Finding, Status, SyntaxError},
     limits::Limits,
     metric::{Metric, Scores},
     rank,
@@ -20,7 +20,7 @@ pub struct Report {
     /// Failures only, or everything with `show_all`
     pub findings: Vec<Finding>,
     /// Files whose scores may be wrong
-    pub syntax_errors: Vec<String>,
+    pub syntax_errors: Vec<SyntaxError>,
     #[serde(skip)]
     pub show_all: bool,
 }
@@ -55,9 +55,11 @@ impl Report {
     pub fn add(&mut self, path: &Path, analysis: &Analysis, known: &Known) {
         self.summary.files += 1;
         self.summary.functions += analysis.functions.len();
-        if analysis.has_syntax_errors {
-            self.syntax_errors.push(path.display().to_string());
-        }
+        self.syntax_errors
+            .extend(analysis.syntax_error.map(|line| SyntaxError {
+                path: path.display().to_string(),
+                line,
+            }));
         for entry in analysis.entries() {
             self.add_entry(path, entry, known.get(&entry.name));
         }

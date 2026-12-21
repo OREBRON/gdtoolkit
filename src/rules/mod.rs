@@ -30,6 +30,11 @@ pub trait Rules {
     /// The name to report if `node` is measured on its own.
     fn unit_name<'a>(&self, node: Node, source: &'a str) -> Option<&'a str>;
 
+    /// Whether `node` is a function whose body the grammar left out without an error.
+    fn lost_its_body(&self, _node: Node, _source: &str) -> bool {
+        false
+    }
+
     /// The name that `node` adds in front of the functions inside it.
     fn scope_name<'a>(&self, _node: Node, _source: &'a str) -> Option<&'a str> {
         None

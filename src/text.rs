@@ -3,24 +3,40 @@
 use std::fmt::{self, Display, Formatter};
 
 use crate::{
-    finding::{Finding, Status},
+    finding::{Finding, Status, SyntaxError},
     metric::Metric,
     report::{Report, Summary},
 };
 
 impl Display for Report {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
-        let verdict = if self.passed { "PASS" } else { "FAIL" };
-        writeln!(f, "{verdict}: {}", self.summary)?;
+        write!(f, "{}: {}", self.verdict(), self.summary)?;
+        if !self.syntax_errors.is_empty() {
+            let files = self.syntax_errors.len();
+            write!(f, " {files} not fully measured, see WARNING.")?;
+        }
+        writeln!(f)?;
         let limits = Metric::ALL.map(|m| format!("{} {}", m.name(), self.limits.get(m)));
         writeln!(f, "Limits: {}", limits.join(", "))?;
-        for path in &self.syntax_errors {
-            writeln!(f, "{path}: WARNING: syntax errors, scores may be wrong")?;
+        for SyntaxError { path, line } in &self.syntax_errors {
+            let warning = "syntax not understood, scores of this file may be wrong";
+            writeln!(f, "{path}:{line} WARNING: {warning}")?;
         }
         for finding in &self.findings {
             writeln!(f, "{finding}")?;
         }
         Ok(())
+    }
+}
+
+impl Report {
+    /// Unread code never passes, but it may be valid, so it does not fail either.
+    fn verdict(&self) -> &'static str {
+        match (self.passed, self.syntax_errors.is_empty()) {
+            (false, _) => "FAIL",
+            (true, false) => "INCOMPLETE",
+            (true, true) => "PASS",
+        }
     }
 }
 

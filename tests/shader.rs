@@ -4,7 +4,7 @@ use gdtoolkit::{analysis::analyze, language::Language, metric::Metric};
 fn measure(body: &str) -> (u32, u32) {
     let source = format!("shader_type spatial;\nvoid fragment() {{ {body} }}\n");
     let analysis = analyze(&source, Language::Shader).unwrap();
-    assert!(!analysis.has_syntax_errors, "{source}");
+    assert_eq!(analysis.syntax_error, None, "{source}");
     let [function] = &analysis.functions[..] else {
         panic!("expected one function")
     };

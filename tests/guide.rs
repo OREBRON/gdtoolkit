@@ -54,7 +54,7 @@ fn the_example_scores_as_stated() {
         let code = guide.split("```gdscript\n").nth(number).unwrap();
         let code = code.split("```").next().unwrap();
         let analysis = analyze(code, Language::GdScript).unwrap();
-        assert!(!analysis.has_syntax_errors);
+        assert_eq!(analysis.syntax_error, None);
         analysis.functions[0].scores.clone()
     };
     let (before, after) = (scores(1), scores(2));

@@ -8,6 +8,7 @@ use crate::{
     lines,
     metric::{Metric, Scores},
     parse::parse,
+    syntax,
 };
 
 /// Something that is measured and reported
@@ -22,8 +23,8 @@ pub struct Entry {
 pub struct Analysis {
     pub file: Entry,
     pub functions: Vec<Entry>,
-    /// The parser recovered from errors, so the numbers may be off.
-    pub has_syntax_errors: bool,
+    /// The line where the parser first lost track; the numbers may be off then.
+    pub syntax_error: Option<usize>,
 }
 
 impl Analysis {
@@ -45,7 +46,7 @@ pub fn analyze(source: &str, language: Language) -> Result<Analysis> {
     Ok(Analysis {
         file: measure_file(&source),
         functions: collect::functions(root, &source, language.rules()),
-        has_syntax_errors: root.has_error(),
+        syntax_error: syntax::first_error(root, &source, language.rules()),
     })
 }
 

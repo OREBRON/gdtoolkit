@@ -23,15 +23,19 @@ On a large project, pass a path instead of --limit 0 to keep the output small.
     enemy.gd:20 attack: cognitive 53 (baseline 52)
     main.gd:1 <file>: file-lines 812
 
-- The first line is the verdict. The Limits line shows the limits in force for this project.
+- The first line is the verdict: PASS, FAIL or INCOMPLETE. The Limits line shows the limits in force for this project.
 - Findings follow as `path:line function: metric score`, worst first, with only the metrics
   that are over their limit. A score equal to the limit passes.
 - `<file>` stands for the whole file.
 - `(baseline 52)` means that this function may score up to 52 because it was recorded earlier.
-- `WARNING: syntax errors` means that the scores of that file may be wrong. Newer syntax such as
-  `$%Node` can cause it in valid code, so do not change code only to remove the warning.
+- `player.gd:12 WARNING: syntax not understood` means that the scores of that file may be wrong or
+  too low. INCOMPLETE means that nothing else is over a limit: do not take it for PASS. Look at that
+  line and the one above it for a mistake, such as a missing `:` or `)`. Valid code can cause it
+  too, such as `$%Node` or `for x in y: if x: f()` on one line. Do not rewrite valid code only to
+  remove the warning; tell the user that the file was not fully measured.
 
-Exit code: 0 within the limits, 1 over a limit, 2 error (the message is on stderr).
+Exit code: 0 no limit exceeded (PASS or INCOMPLETE), 1 over a limit, 2 error (the message is on
+stderr).
 Exit code 1 is a result, not a crash. It also counts findings that are not shown.
 
 ## Metrics
