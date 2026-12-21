@@ -10,6 +10,9 @@ const DETAILS: &str = concat!(
     env!("CARGO_PKG_AUTHORS"),
 );
 
+/// Printed by `--help-llm`
+pub const GUIDE: &str = include_str!("guide.md");
+
 const DEFAULT_SHOWN: usize = 50;
 
 #[derive(Clone, Copy, ValueEnum)]
@@ -24,6 +27,7 @@ pub enum Format {
 /// Measure the complexity and size of GDScript and Godot shader code.
 #[derive(Parser)]
 #[command(version, long_version = DETAILS)]
+#[command(after_help = "LLM agents: run with --help-llm for the full guide.")]
 pub struct Cli {
     /// Files or directories to analyze
     #[arg(default_value = ".")]
@@ -81,6 +85,10 @@ pub struct Cli {
     /// an existing FILE only gets stricter: scores go down, nothing is added
     #[arg(long, value_name = "FILE", conflicts_with_all = ["baseline", "format"])]
     pub write_baseline: Option<PathBuf>,
+
+    /// Print a guide for LLM agents: output, metrics, workflow and rules
+    #[arg(long)]
+    pub help_llm: bool,
 }
 
 impl Cli {

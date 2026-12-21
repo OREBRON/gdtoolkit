@@ -12,6 +12,9 @@ cargo run --release -- --max-cognitive 20 --max-cyclomatic 12 yol/proje
 Çıkış kodu: `0` sınır aşılmadı, `1` en az bir sınır aşıldı, `2` hata.
 `.gitignore` kapsamındaki dosyalar, gizli klasörler ve `addons/` atlanır.
 
+`gdtoolkit --help` insanlar içindir. `gdtoolkit --help-llm` dil modelleri için çıktıyı, metrikleri,
+iş akışını ve kuralları anlatan İngilizce bir kılavuz basar; metni `src/guide.md` içindedir.
+
 ## Çıktı
 
 Varsayılan çıktı, insanların ve dil modellerinin rahat okuyacağı kısa bir metindir. Sonuç ve sınırlar

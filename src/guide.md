@@ -1,0 +1,127 @@
+# gdtoolkit guide for LLM agents
+
+gdtoolkit measures GDScript (.gd) and Godot shader (.gdshader, .gdshaderinc) code and reports
+every function and file over a limit. It only reads code: it never changes or runs it.
+Use it to find code that is hard to follow, and to check that your changes keep code simple.
+
+## Commands
+
+    gdtoolkit                      check the current folder
+    gdtoolkit player.gd scripts/   check only these files or folders
+    gdtoolkit --all player.gd      every score, also those within the limits
+    gdtoolkit --limit 0            every finding, not only the 50 worst
+    gdtoolkit --format json        one JSON document (jsonl: one object per line)
+
+Text is the shortest format. Use JSON only when a program reads the output.
+On a large project, pass a path instead of --limit 0 to keep the output small.
+
+## Output
+
+    FAIL: 3 over the limit in 90 files.
+    Limits: cognitive 15, cyclomatic 10, function-lines 50, parameters 5, nesting 4, file-lines 500
+    player.gd:36 _process: cognitive 84, nesting 5
+    enemy.gd:20 attack: cognitive 53 (baseline 52)
+    main.gd:1 <file>: file-lines 812
+
+- The first line is the verdict. The Limits line shows the limits in force for this project.
+- Findings follow as `path:line function: metric score`, worst first, with only the metrics
+  that are over their limit. A score equal to the limit passes.
+- `<file>` stands for the whole file.
+- `(baseline 52)` means that this function may score up to 52 because it was recorded earlier.
+- `WARNING: syntax errors` means that the scores of that file may be wrong. Newer syntax such as
+  `$%Node` can cause it in valid code, so do not change code only to remove the warning.
+
+Exit code: 0 within the limits, 1 over a limit, 2 error (the message is on stderr).
+Exit code 1 is a result, not a crash. It also counts findings that are not shown.
+
+## Metrics
+
+| Metric | Default limit | Counts | Lower it by |
+|---|---|---|---|
+| cognitive | 15 | how hard the code is to follow | returning early, extracting functions |
+| cyclomatic | 10 | paths through the function | splitting it, replacing branches with a Dictionary |
+| function-lines | 50 | lines of code of the function | extracting one step per function |
+| parameters | 5 | declared parameters | passing one object or Resource |
+| nesting | 4 | deepest block inside blocks | returning early, `continue` in loops |
+| file-lines | 500 | lines of code of the file | moving one responsibility to its own script |
+
+Blank lines and comments are not counted, so removing them does not help.
+
+Cognitive: `if`, loops, ternaries and `match`/`switch` cost 1 plus 1 for each block around them.
+`elif` and `else` cost 1. A run of the same `and`/`or` costs 1. Direct recursion costs 1.
+A lambda costs nothing itself, but the code in it is nested one level deeper.
+
+Cyclomatic: 1, plus 1 for each `if`, `elif`, loop, ternary, `and`, `or`, `when` and `match`/`switch`
+arm, except the catch-all arm.
+
+## Example
+
+This scores cognitive 10 and nesting 4:
+
+```gdscript
+func hit(target):
+	if target:
+		if target.alive:
+			for shield in target.shields:
+				if shield.up:
+					return
+			target.hp -= 1
+```
+
+The same behavior with cognitive 2 and nesting 1:
+
+```gdscript
+func hit(target):
+	if not target or not target.alive or has_shield(target):
+		return
+	target.hp -= 1
+
+func has_shield(target):
+	return target.shields.any(func(shield): return shield.up)
+```
+
+## Workflow
+
+1. Run gdtoolkit on the files you changed, or on the project to find the worst code.
+2. Read the reported function and its callers before you edit it.
+3. Simplify it without changing its behavior. Work on one function at a time.
+4. Run gdtoolkit on that file again, then run the project's tests.
+
+Unless the user asked for a cleanup, fix only what your own change put over a limit, and mention
+older findings instead of fixing them.
+
+## Rules
+
+- Fix the code, not the measurement. Do not raise a limit, add an exclude, or delete or edit a
+  baseline to make the check pass, unless the user asks for it.
+- There is no comment that silences a finding. Do not add one.
+- Split a function where it has separate steps, and name each part after what it does. Do not cut
+  it into parts like `_process_part2` or pack several statements into one line.
+- If a function cannot become simpler without getting worse, leave it and tell the user why.
+
+## Baseline
+
+A baseline is a JSON file with the violations that existed when the project started to use
+gdtoolkit. If the project has one, check against it:
+
+    gdtoolkit --baseline FILE          fails only on what is new or worse
+    gdtoolkit --write-baseline FILE    after an improvement, lowers the recorded scores
+
+Writing to an existing baseline never adds a violation or raises a score. Entries are found by
+file and function name, so a renamed or moved function counts as new.
+
+## Settings
+
+`gdtoolkit.toml`, in the folder of the first path or the nearest one above it:
+
+```toml
+exclude = ["*_generated.gd"]   # patterns as in .gitignore
+include-addons = false         # third-party code in addons/ is skipped by default
+
+[limits]
+cognitive = 20
+```
+
+Options override it for one run: --exclude PATTERN, --include-addons, --max-cognitive N,
+--max-cyclomatic N, --max-function-lines N, --max-parameters N, --max-nesting N, --max-file-lines N.
+Files in .gitignore and hidden folders are skipped. A path that you pass is always checked.

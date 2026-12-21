@@ -8,7 +8,7 @@ use clap::Parser;
 use gdtoolkit::{
     analysis::{self, Analysis},
     baseline::Baseline,
-    cli::Cli,
+    cli::{Cli, GUIDE},
     config::Config,
     exclude::Excludes,
     files::{self, Filter},
@@ -33,6 +33,10 @@ async fn main() -> ExitCode {
 
 /// Returns whether everything is within the limits.
 async fn run(cli: Cli) -> Result<bool> {
+    if cli.help_llm {
+        print!("{GUIDE}");
+        return Ok(true);
+    }
     let config = Config::find(&cli.paths[0])?;
     let flags = flags::load(&config).await?;
     let limits = cli.limits(&flags);
