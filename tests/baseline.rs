@@ -27,7 +27,7 @@ fn run(folder: &Path, args: &[&str]) -> (i32, String) {
     let text = [output.stdout, output.stderr].concat();
     (
         output.status.code().unwrap(),
-        String::from_utf8(text).unwrap(),
+        String::from_utf8(text).unwrap().replace('\\', "/"),
     )
 }
 
