@@ -1,23 +1,63 @@
 # gdtoolkit
 
-GDScript (`.gd`) ve Godot shader (`.gdshader`, `.gdshaderinc`) kodunun karmaşıklığını ve boyutunu
-ölçer. Godot kurulumu gerektirmez.
+**Yapay zekâ agent'larının Godot kodunu sade tutması için bir komut satırı aracı.** GDScript (`.gd`) ve
+Godot shader (`.gdshader`, `.gdshaderinc`) kodunun karmaşıklığını ve boyutunu ölçer, sınırı aşan
+fonksiyon ve dosyaları en kötüden başlayarak listeler. Agent kendi yazdığı kodu denetler, neyi
+sadeleştireceğini görür ve sonucu yeniden ölçer.
+
+Godot kurulumu gerektirmez. Kaynak kodu yalnızca okur; değiştirmez, çalıştırmaz.
+
+## Agent ile kullanım
+
+1. Aracı kur (güncel Rust ve bir C derleyicisi gerekir):
+
+   ```bash
+   cargo install --locked --git https://github.com/OREBRON/gdtoolkit
+   ```
+
+2. Projendeki `AGENTS.md` ya da `CLAUDE.md` dosyasına şunu ekle:
+
+   ```markdown
+   ## Code complexity
+
+   - Before you use gdtoolkit for the first time, read the output of `gdtoolkit --help-llm`.
+   - After you change .gd or .gdshader files, run `gdtoolkit` on those files and simplify what
+     your change put over a limit.
+   ```
+
+3. Projede eski ihlaller varsa önce bir [baseline](#baseline) kaydet ve yukarıdaki komutu
+   `gdtoolkit --baseline complexity.json` olarak yaz. Agent böylece yalnızca yeni ya da kötüleşen
+   koda bakar.
+
+`gdtoolkit --help-llm` agent'a çıktının nasıl okunacağını, metriklerin nasıl düşürüleceğini, iş akışını
+ve kuralları anlatır. Kılavuz İngilizcedir, metni `src/guide.md` içindedir. İnsanlar için `--help` var.
+
+Agent'lar düşünülerek verilen kararlar:
+
+- **Kısa çıktı:** Her ihlal tek satırdır, yalnızca aşılan metrikleri yazar. Varsayılan olarak en kötü
+  50 ihlal gösterilir, bağlam gereksiz dolmaz.
+- **Net sonuç:** İlk satır `PASS` ya da `FAIL` ile başlar, [çıkış kodu](#komutlar) da aynı sonucu verir.
+- **Susturma yorumu yok:** Koda yazılan bir yorumla ihlal gizlenemez.
+- **Baseline gevşemez:** Var olan bir baseline'a yeni ihlal eklenemez, kayıtlı değer yükseltilemez.
+
+Agent yine de `gdtoolkit.toml` dosyasını değiştirebilir ya da baseline'ı silebilir. Kılavuz, sen
+istemedikçe bunu yasaklar ama araç engelleyemez; bu iki dosyadaki değişiklikleri incelemeden kabul etme.
+
+## Komutlar
 
 ```bash
-cargo run --release -- yol/proje          # en kötü 50 ihlal
-cargo run --release -- --all yol/proje    # bütün dosyalar ve fonksiyonlar
-cargo run --release -- --max-cognitive 20 --max-cyclomatic 12 yol/proje
+gdtoolkit                          # bulunduğun klasör, en kötü 50 ihlal
+gdtoolkit player.gd scripts/       # yalnızca bu dosya ve klasörler
+gdtoolkit --all player.gd          # sorunsuzlar dahil bütün değerler
+gdtoolkit --max-cognitive 20       # sınırı bu çalıştırma için değiştir
 ```
 
 Çıkış kodu: `0` sınır aşılmadı, `1` en az bir sınır aşıldı, `2` hata.
 `.gitignore` kapsamındaki dosyalar, gizli klasörler ve `addons/` atlanır.
 
-`gdtoolkit --help` insanlar içindir. `gdtoolkit --help-llm` dil modelleri için çıktıyı, metrikleri,
-iş akışını ve kuralları anlatan İngilizce bir kılavuz basar; metni `src/guide.md` içindedir.
-
 ## Çıktı
 
-Varsayılan çıktı, insanların ve dil modellerinin rahat okuyacağı kısa bir metindir. Sonuç ve sınırlar
+Varsayılan çıktı, agent'ların ve insanların rahat okuyacağı kısa bir metindir. Sonuç ve sınırlar
 en üsttedir, ardından en kötüden başlayarak her ihlal kendi satırında gelir:
 
 ```text
@@ -151,6 +191,7 @@ yaklaşık olabilir.
 ## Geliştirme
 
 ```bash
+cargo run --release -- yol/proje
 cargo test
 cargo clippy --all-targets
 ```
