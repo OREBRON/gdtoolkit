@@ -1,21 +1,21 @@
 # gdtoolkit
 
-**Yapay zekâ agent'larının Godot kodunu sade tutması için bir komut satırı aracı.** GDScript (`.gd`) ve
-Godot shader (`.gdshader`, `.gdshaderinc`) kodunun karmaşıklığını ve boyutunu ölçer, sınırı aşan
-fonksiyon ve dosyaları en kötüden başlayarak listeler. Agent kendi yazdığı kodu denetler, neyi
-sadeleştireceğini görür ve sonucu yeniden ölçer.
+**A command-line tool that helps AI agents keep Godot code simple.** It measures the complexity and
+size of GDScript (`.gd`) and Godot shader (`.gdshader`, `.gdshaderinc`) code and lists the functions
+and files over a limit, worst first. An agent checks the code it wrote, sees what to simplify, and
+measures the result again.
 
-Godot kurulumu gerektirmez. Kaynak kodu yalnızca okur; değiştirmez, çalıştırmaz.
+It does not need Godot to be installed. It only reads your source code: it never changes or runs it.
 
-## Agent ile kullanım
+## Use it with an agent
 
-1. Aracı kur (güncel Rust ve bir C derleyicisi gerekir):
+1. Install the tool (needs a recent Rust and a C compiler):
 
    ```bash
    cargo install --locked --git https://github.com/OREBRON/gdtoolkit
    ```
 
-2. Projendeki `AGENTS.md` ya da `CLAUDE.md` dosyasına şunu ekle:
+2. Add this to the `AGENTS.md` or `CLAUDE.md` of your project:
 
    ```markdown
    ## Code complexity
@@ -25,40 +25,41 @@ Godot kurulumu gerektirmez. Kaynak kodu yalnızca okur; değiştirmez, çalışt
      your change put over a limit.
    ```
 
-3. Projede eski ihlaller varsa önce bir [baseline](#baseline) kaydet ve yukarıdaki komutu
-   `gdtoolkit --baseline complexity.json` olarak yaz. Agent böylece yalnızca yeni ya da kötüleşen
-   koda bakar.
+3. If the project already has violations, record a [baseline](#baseline) first and write the command
+   above as `gdtoolkit --baseline complexity.json`. The agent then only looks at code that is new or
+   got worse.
 
-`gdtoolkit --help-llm` agent'a çıktının nasıl okunacağını, metriklerin nasıl düşürüleceğini, iş akışını
-ve kuralları anlatır. Kılavuz İngilizcedir, metni `src/guide.md` içindedir. İnsanlar için `--help` var.
+`gdtoolkit --help-llm` tells the agent how to read the output, how to lower each metric, which
+workflow to follow and which rules to keep. Its text is in `src/guide.md`. `--help` is for people.
 
-Agent'lar düşünülerek verilen kararlar:
+Decisions made with agents in mind:
 
-- **Kısa çıktı:** Her ihlal tek satırdır, yalnızca aşılan metrikleri yazar. Varsayılan olarak en kötü
-  50 ihlal gösterilir, bağlam gereksiz dolmaz.
-- **Net sonuç:** İlk satır `PASS` ya da `FAIL` ile başlar, [çıkış kodu](#komutlar) da aynı sonucu verir.
-- **Susturma yorumu yok:** Koda yazılan bir yorumla ihlal gizlenemez.
-- **Baseline gevşemez:** Var olan bir baseline'a yeni ihlal eklenemez, kayıtlı değer yükseltilemez.
+- **Short output:** Each finding is one line with only the metrics over their limit. Only the 50
+  worst are shown by default, so the context does not fill up.
+- **Clear result:** The first line starts with `PASS` or `FAIL`, and the [exit code](#commands) says
+  the same.
+- **No comment to silence a finding:** Nothing written in the code can hide a violation.
+- **A baseline never gets looser:** An existing baseline takes no new violations and no higher scores.
 
-Agent yine de `gdtoolkit.toml` dosyasını değiştirebilir ya da baseline'ı silebilir. Kılavuz, sen
-istemedikçe bunu yasaklar ama araç engelleyemez; bu iki dosyadaki değişiklikleri incelemeden kabul etme.
+An agent can still change `gdtoolkit.toml` or delete the baseline. The guide forbids it unless you
+ask for it, but the tool cannot prevent it, so review changes to these two files before you accept them.
 
-## Komutlar
+## Commands
 
 ```bash
-gdtoolkit                          # bulunduğun klasör, en kötü 50 ihlal
-gdtoolkit player.gd scripts/       # yalnızca bu dosya ve klasörler
-gdtoolkit --all player.gd          # sorunsuzlar dahil bütün değerler
-gdtoolkit --max-cognitive 20       # sınırı bu çalıştırma için değiştir
+gdtoolkit                          # current folder, 50 worst findings
+gdtoolkit player.gd scripts/       # only these files and folders
+gdtoolkit --all player.gd          # every score, also those within the limits
+gdtoolkit --max-cognitive 20       # change a limit for this run
 ```
 
-Çıkış kodu: `0` sınır aşılmadı, `1` en az bir sınır aşıldı, `2` hata.
-`.gitignore` kapsamındaki dosyalar, gizli klasörler ve `addons/` atlanır.
+Exit code: `0` within the limits, `1` at least one limit exceeded, `2` error.
+Files covered by `.gitignore`, hidden folders and `addons/` are skipped.
 
-## Çıktı
+## Output
 
-Varsayılan çıktı, agent'ların ve insanların rahat okuyacağı kısa bir metindir. Sonuç ve sınırlar
-en üsttedir, ardından en kötüden başlayarak her ihlal kendi satırında gelir:
+The default output is a short text that is easy to read for agents and people. The verdict and the
+limits come first, then one line per finding, worst first:
 
 ```text
 FAIL: 120 over the limit, 7 accepted by the baseline, in 90 files. Showing the 50 worst; use --limit 0 for all, or pass a path.
@@ -67,20 +68,20 @@ player.gd:36 _process: cognitive 84, nesting 5
 enemy.gd:20 attack: cognitive 53 (baseline 52)
 ```
 
-| Seçenek | Etkisi |
+| Option | Effect |
 |---|---|
-| `--limit N` | En kötü N ihlali gösterir. Varsayılan 50, `0` hepsi |
-| `--all` | Sorunsuzlar dahil her şeyi bütün metrikleriyle listeler |
-| `--exclude KALIP` | Kalıba uyan dosyaları atlar, tekrarlanabilir |
-| `--include-addons` | Normalde atlanan `addons/` klasörlerini de denetler |
-| `--format text` | Varsayılan metin |
-| `--format json` | Tek JSON belgesi |
-| `--format jsonl` | İlk satırda özet, sonra her satırda bir ihlal |
+| `--limit N` | Shows the N worst findings. Default 50, `0` for all |
+| `--all` | Lists everything with all its metrics, also what is within the limits |
+| `--exclude PATTERN` | Skips files matching the pattern; can be repeated |
+| `--include-addons` | Also checks `addons/` folders, which are skipped by default |
+| `--format text` | The default text |
+| `--format json` | One JSON document |
+| `--format jsonl` | The summary on the first line, then one finding per line |
 
-`--limit` bütün biçimlerde geçerlidir. Betiklerde bütün ihlaller gerekiyorsa `--limit 0` kullan.
-Çıkış kodu, gösterilmeyenler dahil bütün ihlallere bakar.
+`--limit` applies to every format. Use `--limit 0` in scripts that need every finding.
+The exit code covers all findings, also those that are not shown.
 
-### JSON ve JSONL
+### JSON and JSONL
 
 `--format jsonl`:
 
@@ -90,29 +91,30 @@ enemy.gd:20 attack: cognitive 53 (baseline 52)
 {"path":"enemy.gd","line":20,"name":"attack","cognitive":53,"baseline":{"cognitive":52}}
 ```
 
-`--format json` aynı alanları tek belgede verir, ihlaller `findings` listesindedir.
+`--format json` has the same fields in one document, with the findings in the `findings` list.
 
-- İhlalde yalnızca aşılan metrikler bulunur. `baseline`, baseline'ın yükselttiği sınırları gösterir.
-- `--all` ile bütün metrikler ve `status` (`ok`, `accepted`, `failed`) eklenir.
-- `syntax_errors`, sonucu yanlış olabilecek dosyaları listeler.
-- Hatalar (çıkış kodu `2`) her biçimde düz metin olarak stderr'e yazılır.
+- A finding only has the metrics over their limit. `baseline` shows the limits raised by the baseline.
+- `--all` adds every metric and a `status` (`ok`, `accepted`, `failed`).
+- `syntax_errors` lists the files whose scores may be wrong.
+- Errors (exit code `2`) are written to stderr as plain text in every format.
 
-## Metrikler
+## Metrics
 
-| Metrik | Seçenek | Varsayılan sınır | Ne sayılır |
+| Metric | Option | Default limit | What counts |
 |---|---|---|---|
-| `cognitive` | `--max-cognitive` | 15 | [Puanlama](#puanlama) |
-| `cyclomatic` | `--max-cyclomatic` | 10 | [Puanlama](#puanlama) |
-| `function-lines` | `--max-function-lines` | 50 | Fonksiyonun kod satırları, imza dahil |
-| `parameters` | `--max-parameters` | 5 | Fonksiyonun parametreleri |
-| `nesting` | `--max-nesting` | 4 | En derindeki iç içe blok; `match` kolları ve ternary ayrıca sayılmaz |
-| `file-lines` | `--max-file-lines` | 500 | Dosyanın kod satırları; raporda `<file>` adıyla görünür |
+| `cognitive` | `--max-cognitive` | 15 | See [Scoring](#scoring) |
+| `cyclomatic` | `--max-cyclomatic` | 10 | See [Scoring](#scoring) |
+| `function-lines` | `--max-function-lines` | 50 | Lines of code of the function, with its signature |
+| `parameters` | `--max-parameters` | 5 | Parameters of the function |
+| `nesting` | `--max-nesting` | 4 | The deepest block inside blocks; `match` arms and ternaries add nothing |
+| `file-lines` | `--max-file-lines` | 500 | Lines of code of the file; reported under the name `<file>` |
 
-Boş satırlar ve yorumlar satır sayısına girmez. Sınıra eşit değer geçer, üstü ihlaldir.
+Blank lines and comments are not counted as lines. A score equal to the limit passes, a higher one
+is a violation.
 
-## Proje ayarları
+## Project settings
 
-Projenin kök klasörüne konan `gdtoolkit.toml` her çalıştırmada okunur. Bütün alanlar isteğe bağlıdır:
+A `gdtoolkit.toml` in the root folder of your project is read on every run. All fields are optional:
 
 ```toml
 exclude = ["tests", "*_generated.gd"]
@@ -123,42 +125,44 @@ cognitive = 20
 file-lines = 800
 ```
 
-- Dosya, verilen ilk yolun klasöründen başlayarak yukarı doğru aranır; en yakındaki kullanılır.
-- `exclude` kalıpları `.gitignore` kurallarıyla yazılır: `tests` her düzeydeki `tests` klasörünü,
-  `/tests` yalnızca kökteki klasörü atlar. Dosyadaki kalıplar dosyanın klasörüne, `--exclude`
-  kalıpları çalışılan klasöre göredir. İkisi birlikte uygulanır.
-- Varsayılan olarak `tests` dahil hiçbir kalıp atlanmaz; yalnızca `addons/` atlanır.
-- Komut satırında açıkça verilen dosya ya da klasör, kalıba uysa bile denetlenir.
-- Sınırlarda öncelik sırası: komut satırı, feature flag, `gdtoolkit.toml`, varsayılan.
-- Bilinmeyen bir alan ya da hatalı değer hatadır (çıkış kodu `2`).
+- The file is searched from the folder of the first given path upwards; the nearest one is used.
+- `exclude` patterns follow the `.gitignore` rules: `tests` skips `tests` folders at every level,
+  `/tests` only the one in the root. Patterns in the file are relative to its folder, `--exclude`
+  patterns to the current folder. Both apply together.
+- No pattern is excluded by default, not even `tests`; only `addons/` is skipped.
+- A file or folder given on the command line is checked even if it matches a pattern.
+- Limits are taken from the command line, then feature flags, then `gdtoolkit.toml`, then the defaults.
+- An unknown field or a wrong value is an error (exit code `2`).
 
 ## Baseline
 
-Mevcut bir projede eski ihlalleri kaydedip yalnızca yeni ya da kötüleşen dosya ve fonksiyonlarda hata almak için:
+To record the violations of an existing project and fail only on files and functions that are new or
+got worse:
 
 ```bash
-gdtoolkit --write-baseline complexity.json .   # bir kez çalıştır, dosyayı commit et
-gdtoolkit --baseline complexity.json .         # CI'da çalıştır
+gdtoolkit --write-baseline complexity.json .   # run once and commit the file
+gdtoolkit --baseline complexity.json .         # run in CI
 ```
 
-- Kayıtlı bir fonksiyon, kaydedilen değeri aşmadıkça geçer. Diğerleri normal sınırlara tabidir.
-- Fonksiyonlar satır numarasıyla değil, dosya ve adla eşleşir. Adı ya da dosyası değişen fonksiyon
-  yeni sayılır.
-- Yollar baseline dosyasının klasörüne göre saklanır; dosyayı projenin kök klasörüne koy.
-- Kaydedildikten sonra eklenen bir metrik için normal sınır geçerlidir.
-- Dosya zaten varsa `--write-baseline` onu yalnızca sıkılaştırır: düşen değerleri indirir, düzelen
-  fonksiyonları ve silinen dosyaları çıkarır. Yeni ihlal eklemez, değer yükseltmez; böyle ihlaller
-  varsa sayısını yazar ve `1` ile çıkar.
-- Taranmayan ya da söz dizimi hatası olan dosyaların kayıtlarına dokunulmaz.
-- Baseline'ı bilerek sıfırlamak için dosyayı silip yeniden oluştur.
+- A recorded function passes as long as it does not exceed its recorded score. The normal limits
+  apply to all others.
+- Functions are matched by file and name, not by line number. A function whose name or file changes
+  counts as new.
+- Paths are stored relative to the folder of the baseline file; keep it in the root of your project.
+- For a metric that is added after recording, the normal limit applies.
+- If the file already exists, `--write-baseline` only makes it stricter: it lowers scores that went
+  down and removes functions that were fixed and files that were deleted. It adds no violations and
+  raises no scores; if there are any, it prints their number and exits with `1`.
+- Records of files that were not checked or have syntax errors stay as they are.
+- To reset the baseline on purpose, delete the file and create it again.
 
-## Feature flag'ler
+## Feature flags
 
-Ayarlar [OpenFeature](https://openfeature.dev) ile okunur. Varsayılan provider ortam değişkenleridir;
-flagd, OFREP vb. için `src/flags.rs` içindeki provider'ı değiştirmek yeterlidir.
-Komut satırı seçenekleri flag'lerden, flag'ler `gdtoolkit.toml`'dan önceliklidir.
+Settings are read through [OpenFeature](https://openfeature.dev). The default provider is the
+environment; to use flagd, OFREP or another one, change the provider in `src/flags.rs`.
+Command-line options win over flags, and flags win over `gdtoolkit.toml`.
 
-| Flag | Ortam değişkeni | Varsayılan |
+| Flag | Environment variable | Default |
 |---|---|---|
 | `cognitive-threshold` | `GDTOOLKIT_COGNITIVE_THRESHOLD` | `15` |
 | `cyclomatic-threshold` | `GDTOOLKIT_CYCLOMATIC_THRESHOLD` | `10` |
@@ -168,38 +172,39 @@ Komut satırı seçenekleri flag'lerden, flag'ler `gdtoolkit.toml`'dan öncelikl
 | `file-lines-threshold` | `GDTOOLKIT_FILE_LINES_THRESHOLD` | `500` |
 | `shader-analysis` | `GDTOOLKIT_SHADER_ANALYSIS` | `true` |
 
-## Puanlama
+## Scoring
 
-| Yapı | Cognitive | Cyclomatic |
+| Construct | Cognitive | Cyclomatic |
 |---|---|---|
-| `if`, döngü, ternary | 1 + iç içelik | 1 |
+| `if`, loop, ternary | 1 + nesting | 1 |
 | `elif` / `else if` | 1 | 1 |
 | `else` | 1 | 0 |
-| `match` / `switch` | 1 + iç içelik | 0 |
-| `match` / `switch` kolu (`_`, `var x`, `default` hariç) | 0 | 1 |
-| `when` koşulu | 0 | 1 |
-| `and` / `or` | aynı operatörün her dizisi için 1 | her operatör için 1 |
-| Kendini doğrudan çağırma | fonksiyon başına 1 | 0 |
-| Lambda | yalnızca iç içeliği artırır | 0 |
+| `match` / `switch` | 1 + nesting | 0 |
+| `match` / `switch` arm (except `_`, `var x`, `default`) | 0 | 1 |
+| `when` guard | 0 | 1 |
+| `and` / `or` | 1 for each run of the same operator | 1 for each operator |
+| Direct recursion | 1 per function | 0 |
+| Lambda | only raises the nesting | 0 |
 
-Cognitive kuralları SonarSource tanımını izler; `match`, `when` ve lambda GDScript'e uyarlanmıştır.
-Lambda'lar içinde bulundukları fonksiyona sayılır. Dolaylı özyineleme ve shader `#if` blokları sayılmaz.
+The cognitive rules follow the SonarSource definition, adapted to GDScript for `match`, `when` and
+lambdas. Lambdas count toward the function they are in. Indirect recursion and shader `#if` blocks
+are not counted.
 
-Gramerin tanımadığı sözdiziminde (örneğin `$%Dugum`) dosya için uyarı basılır; o dosyanın sonuçları
-yaklaşık olabilir.
+For syntax that the grammar does not know (such as `$%Node`), a warning is printed for the file; its
+scores may be approximate.
 
-## Geliştirme
+## Development
 
 ```bash
-cargo run --release -- yol/proje
+cargo run --release -- path/to/project
 cargo test
 cargo clippy --all-targets
 ```
 
-Projenin kendi kodu için sınırlar `clippy.toml` içindedir.
+The limits for the code of this project are in `clippy.toml`.
 
-## Künye
+## About
 
-- **Sürüm:** 0.1.0
-- **Şirket:** OREBRON
-- **Yazar:** Ozan Yıldız
+- **Version:** 0.1.0
+- **Company:** OREBRON
+- **Author:** Ozan Yıldız
