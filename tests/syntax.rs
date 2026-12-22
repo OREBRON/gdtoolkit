@@ -26,7 +26,10 @@ fn the_warning_names_the_line() {
 
 #[test]
 fn an_unclosed_bracket_is_reported() {
-    let (_, output) = run(&project("syntax-bracket", &format!("func bad(a:\n{NESTED}")), &[]);
+    let (_, output) = run(
+        &project("syntax-bracket", &format!("func bad(a:\n{NESTED}")),
+        &[],
+    );
     assert!(output.starts_with("INCOMPLETE: "), "{output}");
 }
 
