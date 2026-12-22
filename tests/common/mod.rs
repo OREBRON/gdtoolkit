@@ -51,3 +51,24 @@ pub fn command(folder: &Path, args: &[&str]) -> Command {
         .args(args);
     command
 }
+
+/// The message of a run that has to end with exit code 2
+pub fn error(folder: &Path, args: &[&str]) -> String {
+    message(command(folder, args))
+}
+
+pub fn message(mut command: Command) -> String {
+    let output = command.output().unwrap();
+    let message = String::from_utf8(output.stderr).unwrap();
+    let report = String::from_utf8_lossy(&output.stdout);
+    assert_eq!(output.status.code(), Some(2), "{message}{report}");
+    assert_eq!(output.stdout, b"", "errors belong on stderr");
+    // clap also ends with 2 when it does not know the option.
+    assert!(!message.contains("unexpected argument"), "{message}");
+    message
+}
+
+pub fn assert_mentions(message: &str, text: &str) {
+    let found = message.to_lowercase().contains(&text.to_lowercase());
+    assert!(found, "{message}");
+}

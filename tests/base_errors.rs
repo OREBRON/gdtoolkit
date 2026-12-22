@@ -2,29 +2,9 @@
 
 mod common;
 
-use std::{fs, path::Path, process::Command};
+use std::fs;
 
-use common::{command, function, git::Repo, project};
-
-/// The message of a run that has to end with exit code 2
-fn error(folder: &Path, args: &[&str]) -> String {
-    message(command(folder, args))
-}
-
-fn message(mut command: Command) -> String {
-    let output = command.output().unwrap();
-    let message = String::from_utf8(output.stderr).unwrap();
-    assert_eq!(output.status.code(), Some(2), "{message}");
-    assert_eq!(output.stdout, b"", "errors belong on stderr");
-    // clap also ends with 2 when it does not know the option.
-    assert!(!message.contains("unexpected argument"), "{message}");
-    message
-}
-
-fn assert_mentions(message: &str, text: &str) {
-    let found = message.to_lowercase().contains(&text.to_lowercase());
-    assert!(found, "{message}");
-}
+use common::{assert_mentions, command, error, function, git::Repo, message, project, run};
 
 fn repo(name: &str) -> Repo {
     let repo = Repo::new(name, &[("a.gd", &function("bad", 3))]);
@@ -137,4 +117,51 @@ fn a_failing_git_command_does_not_pass() {
     let objects = repo.folder.join(".git/objects");
     fs::rename(objects.join(&tree[..2]), objects.join("lost")).unwrap();
     error(&repo.folder, &["--base", "main"]);
+}
+
+/// `v1` is a tag for the first commit and a branch at the second one.
+fn repo_with_two_v1(name: &str) -> Repo {
+    let repo = Repo::new(name, &[("a.gd", &function("bad", 3))]);
+    repo.git(&["tag", "v1"]);
+    repo.write("a.gd", &function("bad", 2));
+    repo.commit();
+    repo.git(&["branch", "v1"]);
+    repo.write("a.gd", &function("bad", 4));
+    repo
+}
+
+#[test]
+fn a_name_for_both_a_branch_and_a_tag_is_ambiguous() {
+    let repo = repo_with_two_v1("base-ambiguous");
+    for warn in ["true", "false"] {
+        repo.git(&["config", "core.warnAmbiguousRefs", warn]);
+        let mut command = command(&repo.folder, &["--base", "v1"]);
+        command.env("LC_ALL", "de_DE.UTF-8").env("LANGUAGE", "de");
+        let message = message(command);
+        for text in ["ambiguous", "refs/heads/v1", "refs/tags/v1"] {
+            assert_mentions(&message, text);
+        }
+    }
+}
+
+#[test]
+fn full_names_are_not_ambiguous() {
+    let repo = repo_with_two_v1("base-full-name");
+    for (base, was) in [("refs/tags/v1", 3), ("refs/heads/v1", 2)] {
+        let (code, output) = run(&repo.folder, &["--base", base]);
+        assert_eq!(code, 1, "{output}");
+        let finding = format!("\na.gd:1 bad: cognitive 4 (was {was})\n");
+        assert!(output.ends_with(&finding), "{output}");
+    }
+}
+
+#[test]
+fn a_branch_and_a_tag_for_the_same_commit_are_not_ambiguous() {
+    let repo = repo("base-same-commit");
+    repo.git(&["branch", "v1"]);
+    // Has an id of its own, unlike a plain tag
+    repo.git(&["tag", "-a", "-m", "Version 1", "v1"]);
+    let (code, output) = run(&repo.folder, &["--base", "v1"]);
+    assert_eq!(code, 1, "{output}");
+    assert!(output.contains("cognitive 4 (was 3)"), "{output}");
 }
