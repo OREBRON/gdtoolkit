@@ -10,7 +10,7 @@ use anyhow::{Context, Result};
 
 use crate::{
     analysis::Analysis,
-    files::canonical,
+    files::{canonical, folder},
     limits::Limits,
     metric::Scores,
     tighten::{over_limit, tightened},
@@ -27,9 +27,8 @@ pub struct Baseline {
 
 impl Baseline {
     pub fn new(file: &Path) -> Result<Self> {
-        let folder = file.parent().filter(|p| !p.as_os_str().is_empty());
         Ok(Self {
-            root: canonical(folder.unwrap_or(Path::new(".")))?,
+            root: canonical(folder(file))?,
             files: BTreeMap::new(),
         })
     }
