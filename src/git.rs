@@ -23,9 +23,23 @@ const MISLEADING: [&str; 8] = [
     "GIT_NOGLOB_PATHSPECS",
 ];
 
+const SETTINGS: [(&str, &str); 4] = [
+    // Otherwise git may update the index while it only looks
+    ("GIT_OPTIONAL_LOCKS", "0"),
+    // `git replace` could give the base another content
+    ("GIT_NO_REPLACE_OBJECTS", "1"),
+    // Never go online for objects that a partial clone left out, nor ask for a password
+    ("GIT_NO_LAZY_FETCH", "1"),
+    ("GIT_TERMINAL_PROMPT", "0"),
+];
+
 /// The error when the `git` executable does not start
 pub const NOT_STARTED: &str =
     "cannot run git, which --base needs; install it and make sure that it is in PATH";
+
+/// Why git cannot read a part of the base, and what helps
+pub const NOT_COMPLETE: &str =
+    "the clone is partial or damaged, and a full one (without `--filter`) is needed";
 
 /// Git for one repository
 pub struct Git {
@@ -45,9 +59,10 @@ impl Git {
     /// Git with these arguments, ready to be started
     pub fn command(&self, args: &[&str]) -> Command {
         let mut command = Command::new("git");
-        command.arg("-C").arg(&self.folder).args(args);
-        // Otherwise git may update the index while it only looks
-        command.env("GIT_OPTIONAL_LOCKS", "0");
+        command.arg("-C").arg(&self.folder);
+        // This setting can name a program that git would run
+        command.args(["-c", "core.fsmonitor=false"]).args(args);
+        command.envs(SETTINGS);
         for name in MISLEADING {
             command.env_remove(name);
         }
@@ -59,12 +74,12 @@ impl Git {
         self.command(args).output().context(NOT_STARTED)
     }
 
-    /// What git prints. It is an error if git fails.
+    /// What git prints about the base. It is an error if git fails.
     pub fn read(&self, args: &[&str]) -> Result<Vec<u8>> {
         let output = self.run(args)?;
         ensure!(
             output.status.success(),
-            "git {} failed: {}",
+            "git {} failed: {NOT_COMPLETE} ({})",
             args[0],
             complaint(&output)
         );

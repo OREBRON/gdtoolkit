@@ -8,7 +8,7 @@ use std::{
 
 use anyhow::{Context, Result};
 
-use crate::git::{Git, NOT_STARTED};
+use crate::git::{Git, NOT_COMPLETE, NOT_STARTED};
 
 /// The process that returns the contents
 pub struct Blobs {
@@ -41,11 +41,11 @@ impl Blobs {
             .context("git cat-file has stopped")?;
         let mut header = String::new();
         self.answers.read_line(&mut header)?;
+        let header = header.trim_end();
         let size: usize = header
-            .trim_end()
             .strip_prefix(&format!("{id} blob "))
             .and_then(|size| size.parse().ok())
-            .with_context(|| format!("git cannot read object {id}: `{}`", header.trim_end()))?;
+            .with_context(|| format!("{NOT_COMPLETE} (git says `{header}`)"))?;
         let mut content = vec![0; size + 1];
         self.answers.read_exact(&mut content)?;
         content.pop();
