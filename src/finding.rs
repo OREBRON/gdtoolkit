@@ -16,6 +16,9 @@ pub struct Finding {
     /// The limits that the baseline raised for this entry
     #[serde(skip_serializing_if = "Scores::is_empty")]
     pub baseline: Scores,
+    /// The scores in the base, where they were different
+    #[serde(skip_serializing_if = "Scores::is_empty")]
+    pub base: Scores,
     #[serde(skip)]
     pub severity: f64,
 }
@@ -31,7 +34,7 @@ pub struct SyntaxError {
 #[serde(rename_all = "lowercase")]
 pub enum Status {
     Ok,
-    /// Over the normal limit, but no worse than the baseline
+    /// Over the normal limit, but no worse than the baseline or the base
     Accepted,
     Failed,
 }

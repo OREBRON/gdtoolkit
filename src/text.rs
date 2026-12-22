@@ -42,11 +42,15 @@ impl Report {
 
 impl Display for Summary {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        let (reference, files) = match self.unchanged {
+            Some(_) => ("base", "changed files"),
+            None => ("baseline", "files"),
+        };
         write!(f, "{} over the limit", self.failed)?;
         if self.accepted > 0 {
-            write!(f, ", {} accepted by the baseline,", self.accepted)?;
+            write!(f, ", {} accepted by the {reference},", self.accepted)?;
         }
-        write!(f, " in {} files.", self.files)?;
+        write!(f, " in {} {files}.", self.files)?;
         if self.skipped_addons > 0 {
             let skipped = self.skipped_addons;
             write!(f, " Skipped {skipped} in addons/; use --include-addons.")?;
@@ -83,7 +87,9 @@ impl Display for Finding {
 impl Finding {
     fn describe(&self, metric: Metric, score: u32) -> String {
         let raised = self.baseline.get(&metric);
-        let note = raised.map_or(String::new(), |limit| format!(" (baseline {limit})"));
+        let raised = raised.map(|limit| format!(" (baseline {limit})"));
+        let before = self.base.get(&metric).map(|old| format!(" (was {old})"));
+        let note = raised.or(before).unwrap_or_default();
         format!("{} {score}{note}", metric.name())
     }
 }

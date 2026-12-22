@@ -60,6 +60,20 @@ pub fn canonical(path: &Path) -> Result<PathBuf> {
         .with_context(|| format!("cannot resolve {}", path.display()))
 }
 
+/// The path of the file itself, also if it is a link to another file
+pub fn own_path(path: &Path) -> Result<PathBuf> {
+    match path.file_name() {
+        Some(name) if path.is_symlink() => Ok(canonical(folder(path))?.join(name)),
+        _ => canonical(path),
+    }
+}
+
+/// The folder that `path` is in
+pub fn folder(path: &Path) -> &Path {
+    let folder = path.parent().filter(|p| !p.as_os_str().is_empty());
+    folder.unwrap_or(Path::new("."))
+}
+
 /// `./a.gd` -> `a.gd`
 fn tidy(path: &Path) -> PathBuf {
     path.strip_prefix(".").unwrap_or(path).to_path_buf()

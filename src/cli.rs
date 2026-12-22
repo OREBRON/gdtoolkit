@@ -77,6 +77,10 @@ pub struct Cli {
     #[arg(long, value_enum, default_value_t = Format::Text)]
     pub format: Format,
 
+    /// Check only what changed since the git revision REF; fail only on what is new or worse
+    #[arg(long, value_name = "REF", conflicts_with_all = ["baseline", "write_baseline"])]
+    pub base: Option<String>,
+
     /// Fail only on files and functions that are new or worse than in FILE
     #[arg(long, value_name = "FILE")]
     pub baseline: Option<PathBuf>,

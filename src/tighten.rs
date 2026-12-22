@@ -1,11 +1,34 @@
 //! Lets a baseline get stricter, but never looser.
 
+use std::path::{Path, PathBuf};
+
+use anyhow::Result;
+
 use crate::{
     analysis::{Analysis, Entry},
-    baseline::Known,
+    baseline::{Baseline, Known},
     limits::Limits,
     metric::Scores,
 };
+
+impl Baseline {
+    /// The baseline in `file` after a new run. An existing one can only get stricter.
+    pub fn updated(file: &Path, analyses: &[(Analysis, PathBuf)], limits: &Limits) -> Result<Self> {
+        if !file.exists() {
+            let mut baseline = Self::new(file)?;
+            for (analysis, path) in analyses {
+                baseline.record(path, analysis, limits)?;
+            }
+            return Ok(baseline);
+        }
+        let mut baseline = Self::load(file)?;
+        for (analysis, path) in analyses {
+            baseline.tighten(path, analysis, limits)?;
+        }
+        baseline.forget_deleted();
+        Ok(baseline)
+    }
+}
 
 pub fn over_limit<'a>(
     analysis: &'a Analysis,

@@ -1,7 +1,9 @@
 //! Complexity metrics for GDScript and Godot shader files.
 
 pub mod analysis;
+pub mod base;
 pub mod baseline;
+mod blobs;
 pub mod cli;
 mod cognitive;
 mod collect;
@@ -11,11 +13,14 @@ pub mod exclude;
 pub mod files;
 pub mod finding;
 pub mod flags;
+mod git;
+mod judge;
 pub mod language;
 pub mod limits;
 mod lines;
 mod logical;
 pub mod metric;
+mod moves;
 mod nesting;
 mod parameters;
 mod parse;
@@ -23,7 +28,9 @@ mod rank;
 mod recursion;
 mod render;
 pub mod report;
+mod revision;
 mod rules;
+mod snapshot;
 mod syntax;
 mod text;
 mod tighten;
