@@ -21,13 +21,15 @@ It does not need Godot to be installed. It only reads your source code: it never
    ## Code complexity
 
    - Before you use gdtoolkit for the first time, read the output of `gdtoolkit --help-llm`.
-   - After you change .gd or .gdshader files, run `gdtoolkit` on those files and simplify what
-     your change put over a limit.
+   - After you change .gd or .gdshader files, run `gdtoolkit --base main` and simplify what it lists.
    ```
 
-3. If the project already has violations, record a [baseline](#baseline) first and write the command
-   above as `gdtoolkit --baseline complexity.json`. The agent then only looks at code that is new or
-   got worse.
+   [`--base main`](#check-only-your-changes) lists only code that is new or got worse since the branch
+   left `main`, so the agent does not start to clean up older code. Nothing has to be recorded first,
+   also if the project already has violations.
+
+3. If the project is not in git, record a [baseline](#baseline) instead and write the command above as
+   `gdtoolkit --baseline complexity.json`.
 
 `gdtoolkit --help-llm` tells the agent how to read the output, how to lower each metric, which
 workflow to follow and which rules to keep. Its text is in `src/guide.md`. `--help` is for people.
@@ -36,6 +38,7 @@ Decisions made with agents in mind:
 
 - **Short output:** Each finding is one line with only the metrics over their limit. Only the 50
   worst are shown by default, so the context does not fill up.
+- **Only its own changes:** `--base` leaves out violations that were there before.
 - **Clear result:** The first line starts with `PASS`, `FAIL` or, if a file could not be fully read,
   `INCOMPLETE`.
 - **No comment to silence a finding:** Nothing written in the code can hide a violation.
@@ -49,11 +52,13 @@ ask for it, but the tool cannot prevent it, so review changes to these two files
 ```bash
 gdtoolkit                          # current folder, 50 worst findings
 gdtoolkit player.gd scripts/       # only these files and folders
+gdtoolkit --base main              # only what is new or worse than on main
 gdtoolkit --all player.gd          # every score, also those within the limits
 gdtoolkit --max-cognitive 20       # change a limit for this run
 ```
 
 Exit code: `0` no limit exceeded (`PASS` or `INCOMPLETE`), `1` at least one limit exceeded, `2` error.
+With `--base` or `--baseline`, violations that are not new and did not get worse do not count.
 Files covered by `.gitignore`, hidden folders and `addons/` are skipped.
 
 ## Output
@@ -70,6 +75,7 @@ enemy.gd:20 attack: cognitive 53 (baseline 52)
 
 | Option | Effect |
 |---|---|
+| `--base REF` | Checks only [what changed](#check-only-your-changes) since the git revision REF |
 | `--limit N` | Shows the N worst findings. Default 50, `0` for all |
 | `--all` | Lists everything with all its metrics, also what is within the limits |
 | `--exclude PATTERN` | Skips files matching the pattern; can be repeated |
@@ -94,6 +100,9 @@ The exit code covers all findings, also those that are not shown.
 `--format json` has the same fields in one document, with the findings in the `findings` list.
 
 - A finding only has the metrics over their limit. `baseline` shows the limits raised by the baseline.
+- With `--base`, a finding has `base` instead, for example `"base":{"cognitive":12}`: the old scores
+  that the text shows as `(was 12)`. It is left out if there are none. `summary.files` then counts the
+  changed files and `summary.unchanged` the unchanged ones.
 - `--all` adds every metric and a `status` (`ok`, `accepted`, `failed`).
 - `syntax_errors` lists the files whose scores may be wrong, each with its `path` and the `line` where
   the parser lost track. If it is not empty, `passed: true` corresponds to `INCOMPLETE`.
@@ -134,6 +143,55 @@ file-lines = 800
 - A file or folder given on the command line is checked even if it matches a pattern.
 - Limits are taken from the command line, then feature flags, then `gdtoolkit.toml`, then the defaults.
 - An unknown field or a wrong value is an error (exit code `2`).
+
+## Check only your changes
+
+In a git repository, `--base` compares your code with an older revision. A function or file fails only
+if it is over a limit and is new or scores higher than before:
+
+```bash
+gdtoolkit --base main          # everything since your branch left main
+gdtoolkit --base origin/main   # the same if you work on main itself and have not pushed yet
+gdtoolkit --base HEAD          # only what is not committed yet
+```
+
+```text
+FAIL: 2 over the limit, 3 accepted by the base, in 4 changed files.
+Limits: cognitive 15, cyclomatic 10, function-lines 50, parameters 5, nesting 4, file-lines 500
+player.gd:36 _process: cognitive 19 (was 12), nesting 5 (was 3)
+player.gd:80 dash: cyclomatic 12
+```
+
+- `(was 12)` is the score in the base. `dash` has none because it is new.
+- `accepted by the base` counts what was already over a limit and did not get worse.
+- Your files count as they are on disk: committed, staged, unstaged and untracked.
+- They are compared with the last commit that your branch and REF have in common, so later commits on
+  `main` do not count as your changes.
+- Unchanged files are not analyzed. Paths, limits, excludes and `--all` work as usual.
+- It needs the `git` command and only reads the repository. If git cannot make the comparison, the tool
+  ends with an error (exit code `2`) and never with `PASS`.
+
+In GitHub Actions, fetch the whole history. In a pull request, `main` is only known as `origin/main`:
+
+```yaml
+- uses: actions/checkout@v7
+  with:
+    fetch-depth: 0
+- run: gdtoolkit --base origin/main
+```
+
+Limitations:
+
+- Functions are matched by file and name. One that you rename or move to another file counts as new.
+- A moved file is recognized if you did not edit it, or if you moved it with `git mv` and most of it
+  stayed the same. After a plain `mv` and an edit, everything in it counts as new until you `git add` it.
+- Everything in a copy of a file counts as new.
+- Only code is compared, not settings: nothing reports that a limit in `gdtoolkit.toml` was raised.
+
+**`--base` or a baseline?** Use `--base` if the project is in git: there is no file to create and keep up
+to date. But once a violation is merged into `main`, it is part of the base and accepted from then on.
+Use a [baseline](#baseline) if the project is not in git, or if CI should check the whole project and
+accept only the violations you recorded. The two cannot be combined.
 
 ## Baseline
 

@@ -7,6 +7,7 @@ Use it to find code that is hard to follow, and to check that your changes keep 
 ## Commands
 
     gdtoolkit                      check the current folder
+    gdtoolkit --base main          check only what changed since main; best after your own changes
     gdtoolkit player.gd scripts/   check only these files or folders
     gdtoolkit --all player.gd      every score, also those within the limits
     gdtoolkit --limit 0            every finding, not only the 50 worst
@@ -28,6 +29,7 @@ On a large project, pass a path instead of --limit 0 to keep the output small.
   that are over their limit. A score equal to the limit passes.
 - `<file>` stands for the whole file.
 - `(baseline 52)` means that this function may score up to 52 because it was recorded earlier.
+- `(was 12)` appears with --base: the score before the change. A failing function without it is new.
 - `player.gd:12 WARNING: syntax not understood` means that the scores of that file may be wrong or
   too low. INCOMPLETE means that nothing else is over a limit: do not take it for PASS. Look at that
   line and the one above it for a mistake, such as a missing `:` or `)`. Valid code can cause it
@@ -86,13 +88,14 @@ func has_shield(target):
 
 ## Workflow
 
-1. Run gdtoolkit on the files you changed, or on the project to find the worst code.
+1. After a change, run `gdtoolkit --base main`. Without git, run gdtoolkit on the files you changed.
+   For a cleanup, run it on the project to find the worst code.
 2. Read the reported function and its callers before you edit it.
 3. Simplify it without changing its behavior. Work on one function at a time.
-4. Run gdtoolkit on that file again, then run the project's tests.
+4. Run the same command again, then run the project's tests.
 
-Unless the user asked for a cleanup, fix only what your own change put over a limit, and mention
-older findings instead of fixing them.
+Unless the user asked for a cleanup, fix only what your own change made worse or added. Leave older
+code alone; you may mention it.
 
 ## Rules
 
@@ -103,10 +106,31 @@ older findings instead of fixing them.
   it into parts like `_process_part2` or pack several statements into one line.
 - If a function cannot become simpler without getting worse, leave it and tell the user why.
 
+## Base
+
+`--base REF` compares the files on disk, also uncommitted and untracked ones, with the commit where
+your branch left REF. It fails only on what is over a limit and is new or got worse.
+
+    FAIL: 1 over the limit, 2 accepted by the base, in 3 changed files.
+    Limits: cognitive 15, cyclomatic 10, function-lines 50, parameters 5, nesting 4, file-lines 500
+    player.gd:36 _process: cognitive 19 (was 12), nesting 5 (was 3)
+
+- Here your change raised cognitive from 12 to 19. Bring each metric down to its limit, or to the
+  old score if that was already over the limit.
+- `accepted by the base` counts older violations that did not get worse. Leave them alone.
+- REF is any git revision. On main itself, use origin/main for commits that are not pushed,
+  or HEAD for uncommitted changes only.
+- A function that you renamed or moved to another file counts as new, and so does a copied file.
+  If that is all you did to it, tell the user instead of rewriting it.
+- Move files with `git mv`. After a plain `mv` and an edit, the whole file counts as new until you
+  `git add` it.
+- It cannot be combined with --baseline or --write-baseline.
+- Exit code 2 means that nothing was compared. The message says what to do.
+
 ## Baseline
 
 A baseline is a JSON file with the violations that existed when the project started to use
-gdtoolkit. If the project has one, check against it:
+gdtoolkit. If the project has one, check against it in a separate run:
 
     gdtoolkit --baseline FILE          fails only on what is new or worse
     gdtoolkit --write-baseline FILE    after an improvement, lowers the recorded scores
