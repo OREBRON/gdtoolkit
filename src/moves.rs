@@ -1,4 +1,4 @@
-//! Finds out where files come from that the base does not have.
+//! Finds out where files come from that the base does not have under their own path.
 
 use std::{
     collections::{HashMap, HashSet},
@@ -13,7 +13,11 @@ use crate::{
 };
 
 /// The files that have another path than in the base
+#[derive(Default)]
 pub struct Moves {
+    /// Path on disk -> path in the base, where both lead to the same file: the disk ignores
+    /// case, or a link took the place of a folder
+    spellings: HashMap<PathBuf, PathBuf>,
     /// What the files contained that are in the base but no longer in the working tree
     gone: HashSet<Vec<u8>>,
     /// New path -> old path, for files that were moved and edited
@@ -23,10 +27,34 @@ pub struct Moves {
 impl Moves {
     /// Compares the working tree below `root` with `base`, the files of `commit`.
     pub fn find(git: &Git, commit: &str, base: &mut Snapshot, root: &Path) -> Result<Self> {
-        Ok(Self {
-            gone: base.gone(root)?,
-            renames: renames(git, commit)?,
-        })
+        let mut moves = Self::default();
+        let mut gone = HashSet::new();
+        for path in base.paths() {
+            match on_disk(&root.join(path)) {
+                Some(real) => moves.add_spelling(path, real.strip_prefix(root).ok()),
+                None => {
+                    gone.insert(path.to_path_buf());
+                }
+            }
+        }
+        for path in &gone {
+            moves.gone.extend(base.content(path)?);
+        }
+        moves.renames = renames(git, commit)?;
+        // A file that still exists was not renamed, whatever the index says.
+        moves.renames.retain(|_, old| gone.contains(old));
+        Ok(moves)
+    }
+
+    fn add_spelling(&mut self, path: &Path, real: Option<&Path>) {
+        if let Some(real) = real.filter(|&real| real != path) {
+            self.spellings.insert(real.into(), path.into());
+        }
+    }
+
+    /// The path in the base that leads to the same file
+    pub fn spelling(&self, path: &Path) -> Option<&Path> {
+        self.spellings.get(path).map(PathBuf::as_path)
     }
 
     /// Whether a file with this content was moved without a change
@@ -38,6 +66,11 @@ impl Moves {
     pub fn old_path(&self, path: &Path) -> Option<&Path> {
         self.renames.get(path).map(PathBuf::as_path)
     }
+}
+
+/// The real path of the file that `path` leads to, if there is one
+fn on_disk(path: &Path) -> Option<PathBuf> {
+    path.canonicalize().ok().filter(|real| real.is_file())
 }
 
 /// Git compares deleted with added files, so files that were not added are missing here.

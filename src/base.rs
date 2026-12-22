@@ -55,8 +55,7 @@ impl Base {
         }
         let old = match self.snapshot.content(&inside)? {
             Some(old) => Some(old),
-            None if self.moves()?.is_moved(&content) => return Ok(None),
-            None => self.renamed(&inside)?,
+            None => self.moved(&inside, &content)?,
         };
         match old {
             Some(old) if old == content => Ok(None),
@@ -75,9 +74,15 @@ impl Base {
         }))
     }
 
-    /// What `path` contained under its old name, if git knows one
-    fn renamed(&mut self, path: &Path) -> Result<Option<Vec<u8>>> {
-        let old = self.moves()?.old_path(path).map(Path::to_path_buf);
+    /// What `path` contained, which now has `content`, if the base knows it by another path
+    fn moved(&mut self, path: &Path, content: &[u8]) -> Result<Option<Vec<u8>>> {
+        let moves = self.moves()?;
+        let old = match moves.spelling(path) {
+            None if moves.is_moved(content) => return Ok(Some(content.to_vec())),
+            None => moves.old_path(path),
+            spelling => spelling,
+        };
+        let old = old.map(Path::to_path_buf);
         old.map_or(Ok(None), |old| self.snapshot.content(&old))
     }
 

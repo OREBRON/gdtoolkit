@@ -1,7 +1,7 @@
 //! The code files of a commit.
 
 use std::{
-    collections::{BTreeMap, HashSet},
+    collections::BTreeMap,
     path::{Path, PathBuf},
 };
 
@@ -47,13 +47,9 @@ impl Snapshot {
         id.map(|id| read(&mut self.blobs, path, id)).transpose()
     }
 
-    /// The contents of the files that are no longer below `root`
-    pub fn gone(&mut self, root: &Path) -> Result<HashSet<Vec<u8>>> {
-        self.files
-            .iter()
-            .filter(|(path, _)| !exists(&root.join(path)))
-            .map(|(path, id)| read(&mut self.blobs, path, id))
-            .collect()
+    /// The paths of all files, without the links
+    pub fn paths(&self) -> impl Iterator<Item = &Path> {
+        self.files.keys().map(PathBuf::as_path)
     }
 }
 
@@ -62,12 +58,6 @@ fn read(blobs: &mut Blobs, path: &Path, id: &str) -> Result<Vec<u8>> {
         .read(id)
         .with_context(|| format!("cannot read the base version of {}", path.display()))?;
     Ok(unix_lines(content))
-}
-
-/// Whether there is a file with exactly this path. A link does not count, nor does a name in
-/// other case on a file system that ignores case: the file it leads to has its own path.
-fn exists(path: &Path) -> bool {
-    path.canonicalize().is_ok_and(|real| real == path)
 }
 
 /// The entries whose mode starts with `kind`, which is 100 for a file and 120 for a link
