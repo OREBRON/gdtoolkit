@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use anyhow::{Result, bail, ensure};
+use anyhow::{Context, Result, bail, ensure};
 
 use crate::{
     files::canonical,
@@ -40,18 +40,40 @@ pub fn merge_base(git: &Git, reference: &str) -> Result<String> {
 fn resolve(git: &Git, reference: &str) -> Result<String> {
     // Git would read these as an option or as "not this commit".
     let is_name = !reference.starts_with(['-', '^']);
-    let name = format!("{reference}^{{commit}}");
-    let output = is_name
-        .then(|| git.run(&["rev-parse", "--verify", "--quiet", &name]))
-        .transpose()?;
-    match output {
-        Some(output) if output.status.success() => id(&output.stdout),
-        _ => bail!(
+    let commit = if is_name { find(git, reference)? } else { None };
+    let commit = commit.with_context(|| {
+        format!(
             "the git revision `{reference}` does not exist; check the name (in CI a branch may \
              only be there as `origin/NAME`) or fetch it first (a shallow clone needs the whole \
              history: `fetch-depth: 0`)"
-        ),
+        )
+    })?;
+    refuse_ambiguous(git, reference)?;
+    Ok(commit)
+}
+
+/// Git would silently prefer the tag, or only print a warning.
+fn refuse_ambiguous(git: &Git, reference: &str) -> Result<()> {
+    let (branch, tag) = (
+        format!("refs/heads/{reference}"),
+        format!("refs/tags/{reference}"),
+    );
+    if let (Some(a), Some(b)) = (find(git, &branch)?, find(git, &tag)?) {
+        ensure!(
+            a == b,
+            "`{reference}` is ambiguous: a branch and a tag with this name lead to different \
+             commits; use `{branch}` or `{tag}`"
+        );
     }
+    Ok(())
+}
+
+/// The commit that `name` stands for, if there is one
+fn find(git: &Git, name: &str) -> Result<Option<String>> {
+    let commit = format!("{name}^{{commit}}");
+    let output = git.run(&["rev-parse", "--verify", "--quiet", &commit])?;
+    let is_found = output.status.success();
+    is_found.then(|| id(&output.stdout)).transpose()
 }
 
 fn id(output: &[u8]) -> Result<String> {
