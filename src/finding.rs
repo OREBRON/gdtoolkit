@@ -28,6 +28,9 @@ pub struct Finding {
 pub struct SyntaxError {
     pub path: String,
     pub line: usize,
+    /// It is the base version that could not be read, and `line` is a line of that version
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub in_base: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Serialize)]

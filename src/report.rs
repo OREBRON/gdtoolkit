@@ -7,6 +7,7 @@ use crate::{
     baseline::Known,
     finding::{Finding, SyntaxError},
     limits::Limits,
+    old::Old,
 };
 
 /// The outcome of a run, independent of how it is printed.
@@ -64,17 +65,29 @@ impl Report {
         *self.summary.unchanged.get_or_insert_default() += 1;
     }
 
+    /// Adds a file that differs from its base version. Only one of the two gets a warning.
+    pub fn add_changed(&mut self, path: &Path, analysis: &Analysis, old: &Old) {
+        if analysis.syntax_error.is_none() {
+            self.warn(path, old.syntax_error, true);
+        }
+        self.add(path, analysis, &old.scores);
+    }
+
     /// Entries in `known` may score as high as recorded there.
     pub fn add(&mut self, path: &Path, analysis: &Analysis, known: &Known) {
         self.summary.files += 1;
         self.summary.functions += analysis.functions.len();
-        self.syntax_errors
-            .extend(analysis.syntax_error.map(|line| SyntaxError {
-                path: path.display().to_string(),
-                line,
-            }));
+        self.warn(path, analysis.syntax_error, false);
         for entry in analysis.entries() {
             self.judge(path, entry, known.get(&entry.name));
         }
+    }
+
+    fn warn(&mut self, path: &Path, line: Option<usize>, in_base: bool) {
+        self.syntax_errors.extend(line.map(|line| SyntaxError {
+            path: path.display().to_string(),
+            line,
+            in_base,
+        }));
     }
 }

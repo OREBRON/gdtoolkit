@@ -92,8 +92,8 @@ fn check_changes(cli: &Cli, base: &str, files: &Files, limits: Limits) -> Result
     let mut base = Base::open(&cli.paths[0], base)?;
     let mut report = Report::of_changes(limits, cli.all);
     for (path, language) in files {
-        match base.known(path, *language)? {
-            Some(known) => report.add(path, &analyze_file(path, *language)?, &known),
+        match base.old(path, *language)? {
+            Some(old) => report.add_changed(path, &analyze_file(path, *language)?, &old),
             None => report.skip_unchanged(),
         }
     }

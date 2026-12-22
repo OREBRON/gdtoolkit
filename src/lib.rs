@@ -22,6 +22,7 @@ mod logical;
 pub mod metric;
 mod moves;
 mod nesting;
+mod old;
 mod parameters;
 mod parse;
 mod rank;

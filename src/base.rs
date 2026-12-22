@@ -8,12 +8,11 @@ use std::{
 use anyhow::{Context, Result};
 
 use crate::{
-    analysis,
-    baseline::Known,
     files::own_path,
     git::{self, Git},
     language::Language,
     moves::Moves,
+    old::Old,
     revision,
     snapshot::{Snapshot, unix_lines},
 };
@@ -44,8 +43,8 @@ impl Base {
         })
     }
 
-    /// The scores of `path` in the base, empty for a new file, or `None` if nothing changed
-    pub fn known(&mut self, path: &Path, language: Language) -> Result<Option<Known>> {
+    /// The base version of `path`, or `None` if nothing changed
+    pub fn old(&mut self, path: &Path, language: Language) -> Result<Option<Old>> {
         let inside = self.inside(path)?;
         // Read the file itself: the index can claim that a changed file is unchanged.
         let content = fs::read(path).with_context(|| format!("cannot read {}", path.display()))?;
@@ -59,8 +58,8 @@ impl Base {
         };
         match old {
             Some(old) if old == content => Ok(None),
-            Some(old) => scores(&old, language).map(Some),
-            None => Ok(Some(Known::new())),
+            Some(old) => Old::measure(&old, language).map(Some),
+            None => Ok(Some(Old::default())),
         }
     }
 
@@ -106,13 +105,4 @@ impl Base {
         })?;
         Ok(inside.to_path_buf())
     }
-}
-
-/// An old version that is not valid UTF-8 can still be measured: the rest of it counts.
-fn scores(content: &[u8], language: Language) -> Result<Known> {
-    let analysis = analysis::analyze(&String::from_utf8_lossy(content), language)?;
-    Ok(analysis
-        .entries()
-        .map(|entry| (entry.name.clone(), entry.scores.clone()))
-        .collect())
 }

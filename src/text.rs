@@ -18,9 +18,8 @@ impl Display for Report {
         writeln!(f)?;
         let limits = Metric::ALL.map(|m| format!("{} {}", m.name(), self.limits.get(m)));
         writeln!(f, "Limits: {}", limits.join(", "))?;
-        for SyntaxError { path, line } in &self.syntax_errors {
-            let warning = "syntax not understood, scores of this file may be wrong";
-            writeln!(f, "{path}:{line} WARNING: {warning}")?;
+        for error in &self.syntax_errors {
+            writeln!(f, "{error}")?;
         }
         for finding in &self.findings {
             writeln!(f, "{finding}")?;
@@ -37,6 +36,17 @@ impl Report {
             (true, false) => "INCOMPLETE",
             (true, true) => "PASS",
         }
+    }
+}
+
+impl Display for SyntaxError {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        let warning = if self.in_base {
+            "syntax of the base version not understood, old scores may be wrong"
+        } else {
+            "syntax not understood, scores of this file may be wrong"
+        };
+        write!(f, "{}:{} WARNING: {warning}", self.path, self.line)
     }
 }
 
