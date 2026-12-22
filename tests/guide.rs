@@ -25,6 +25,14 @@ fn help_points_agents_to_the_guide() {
     assert!(print("--help-llm").starts_with("# gdtoolkit guide for LLM agents\n"));
 }
 
+/// `--baseline` does not count as `--base`.
+fn names(guide: &str, option: &str) -> bool {
+    let is_end = |c: char| !c.is_ascii_lowercase() && c != '-';
+    guide
+        .split("--")
+        .any(|rest| rest.split(is_end).next() == Some(option))
+}
+
 #[test]
 fn every_option_is_explained() {
     let guide = print("--help-llm");
@@ -33,7 +41,7 @@ fn every_option_is_explained() {
         .lines()
         .filter_map(|line| line.trim_start().strip_prefix("--"));
     for option in options.map(|line| line.split(' ').next().unwrap()) {
-        let is_known = option == "help-llm" || guide.contains(&format!("--{option}"));
+        let is_known = option == "help-llm" || names(&guide, option);
         assert!(is_known, "--{option} is missing");
     }
 }

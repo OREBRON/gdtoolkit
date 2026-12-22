@@ -1,0 +1,10 @@
+# The only git settings that the tests see
+[user]
+	name = Test
+	email = t@example.invalid
+[commit]
+	gpgsign = false
+[core]
+	autocrlf = false
+[safe]
+	directory = *

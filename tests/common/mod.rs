@@ -3,6 +3,8 @@
 // Not every test file uses every helper.
 #![allow(dead_code)]
 
+pub mod git;
+
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -31,15 +33,21 @@ pub fn edit(folder: &Path, source: &str) {
 
 /// Runs the binary inside `folder` with a cognitive limit of 1.
 pub fn run(folder: &Path, args: &[&str]) -> (i32, String) {
-    let output = Command::new(env!("CARGO_BIN_EXE_gdtoolkit"))
-        .current_dir(folder)
-        .args(["--max-cognitive", "1"])
-        .args(args)
-        .output()
-        .unwrap();
+    let output = command(folder, args).output().unwrap();
     let text = [output.stdout, output.stderr].concat();
     (
         output.status.code().unwrap(),
         String::from_utf8(text).unwrap().replace('\\', "/"),
     )
+}
+
+/// What `run` starts
+pub fn command(folder: &Path, args: &[&str]) -> Command {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_gdtoolkit"));
+    git::isolate(&mut command);
+    command
+        .current_dir(folder)
+        .args(["--max-cognitive", "1"])
+        .args(args);
+    command
 }
