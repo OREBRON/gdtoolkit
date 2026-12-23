@@ -1,12 +1,21 @@
 use anyhow::Result;
+use clap::ValueEnum;
 use serde::Serialize;
 
 use crate::{
-    cli::Format,
     finding::SyntaxError,
     limits::Limits,
     report::{Report, Summary},
 };
+
+#[derive(Clone, Copy, ValueEnum)]
+pub enum Format {
+    Text,
+    /// One JSON document
+    Json,
+    /// The summary, then one JSON object per finding, each on its own line
+    Jsonl,
+}
 
 /// The first line of JSONL output: everything but the findings
 #[derive(Serialize)]

@@ -1,8 +1,8 @@
 use std::path::PathBuf;
 
-use clap::{Parser, ValueEnum};
+use clap::Parser;
 
-use crate::{flags::Flags, hook::Command, limits::Limits, metric::Metric};
+use crate::{flags::Flags, hook::Command, limits::Limits, metric::Metric, render::Format};
 
 const DETAILS: &str = concat!(
     env!("CARGO_PKG_VERSION"),
@@ -18,15 +18,6 @@ Automatic check for Claude Code and Codex: see `gdtoolkit hook --help`.";
 pub const GUIDE: &str = include_str!("guide.md");
 
 const DEFAULT_SHOWN: usize = 50;
-
-#[derive(Clone, Copy, ValueEnum)]
-pub enum Format {
-    Text,
-    /// One JSON document
-    Json,
-    /// The summary, then one JSON object per finding, each on its own line
-    Jsonl,
-}
 
 /// Measure the complexity and size of GDScript and Godot shader code.
 #[derive(Parser)]
