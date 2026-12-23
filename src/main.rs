@@ -10,13 +10,11 @@ use gdtoolkit::{
     base::Base,
     baseline::Baseline,
     cli::{Cli, GUIDE},
-    config::Config,
-    exclude::Excludes,
-    files::{self, Filter},
-    flags,
+    files,
     language::Language,
     limits::Limits,
     report::Report,
+    setup::Setup,
 };
 
 type Files = [(PathBuf, Language)];
@@ -40,17 +38,7 @@ async fn run(cli: Cli) -> Result<bool> {
         print!("{GUIDE}");
         return Ok(true);
     }
-    let config = Config::find(&cli.paths[0])?;
-    let flags = flags::load(&config).await?;
-    let limits = cli.limits(&flags);
-    let mut excludes = Excludes::default();
-    excludes.add(&files::canonical(Path::new("."))?, &cli.exclude)?;
-    excludes.add(&config.folder, &config.exclude)?;
-    let filter = Filter {
-        shaders: flags.shader_analysis,
-        addons: cli.include_addons || config.include_addons,
-        excludes,
-    };
+    let Setup { limits, filter } = Setup::load(&cli).await?;
     let found = files::discover(&cli.paths, &filter)?;
     if let Some(file) = &cli.write_baseline {
         return write_baseline(&cli, file, &analyze(&found.files)?, limits);

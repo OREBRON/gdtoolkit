@@ -31,6 +31,7 @@ mod render;
 pub mod report;
 mod revision;
 mod rules;
+pub mod setup;
 mod snapshot;
 mod syntax;
 mod text;
