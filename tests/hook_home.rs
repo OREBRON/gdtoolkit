@@ -2,7 +2,7 @@
 
 mod common;
 
-use std::{env, fs};
+use std::{env, fs, path::PathBuf};
 
 use common::{function, hook::Game};
 use serde_json::json;
@@ -33,17 +33,33 @@ fn the_home_folder_does_not_count_if_home_is_a_link() {
     assert_eq!(game.turn_in(&game.folder, "a.gd"), [""; 0]);
 }
 
+/// A folder outside of every project, deleted at the end of the test
+struct Outside(PathBuf);
+
+impl Outside {
+    fn new() -> Self {
+        let folder = env::temp_dir().join(format!("gdtoolkit-hook-{}", std::process::id()));
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(folder.join("a.gd"), function("dash", 11)).unwrap();
+        Self(folder)
+    }
+}
+
+impl Drop for Outside {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
 #[test]
 fn without_a_project_folder_nothing_happens() {
     let game = Game::new("project-none", &[]);
-    // `game` itself is inside the repository of this tool.
-    let outside = env::temp_dir().join(format!("gdtoolkit-hook-{}", std::process::id()));
-    fs::create_dir_all(&outside).unwrap();
-    fs::write(outside.join("a.gd"), function("dash", 11)).unwrap();
+    let outside = Outside::new();
+    let outside = &*outside.0;
     let mut folders = vec![outside.ancestors().last().unwrap()];
     // Some people keep their home folder in git, and the temporary files can be in there.
     if !outside.ancestors().any(|above| above.join(".git").exists()) {
-        folders.push(&outside);
+        folders.push(outside);
     }
     for folder in folders {
         for sample in [game.agent.start, game.agent.stop, game.agent.stop] {
@@ -52,6 +68,5 @@ fn without_a_project_folder_nothing_happens() {
             assert_eq!(game.tell(&input), None, "{input}");
         }
     }
-    fs::remove_dir_all(&outside).unwrap();
     assert!(game.snapshots().is_empty());
 }
