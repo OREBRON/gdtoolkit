@@ -2,13 +2,17 @@ use std::path::PathBuf;
 
 use clap::{Parser, ValueEnum};
 
-use crate::{flags::Flags, limits::Limits, metric::Metric};
+use crate::{flags::Flags, hook::Command, limits::Limits, metric::Metric};
 
 const DETAILS: &str = concat!(
     env!("CARGO_PKG_VERSION"),
     "\nCompany: OREBRON\nAuthor: ",
     env!("CARGO_PKG_AUTHORS"),
 );
+
+const AFTER_HELP: &str = "\
+LLM agents: run with --help-llm for the full guide.
+Automatic check for Claude Code and Codex: see `gdtoolkit hook --help`.";
 
 /// Printed by `--help-llm`
 pub const GUIDE: &str = include_str!("guide.md");
@@ -27,8 +31,13 @@ pub enum Format {
 /// Measure the complexity and size of GDScript and Godot shader code.
 #[derive(Parser)]
 #[command(version, long_version = DETAILS)]
-#[command(after_help = "LLM agents: run with --help-llm for the full guide.")]
+#[command(after_help = AFTER_HELP)]
+// `hook` is only a command as the first argument, and `help` stays a path like any other.
+#[command(args_conflicts_with_subcommands = true, disable_help_subcommand = true)]
 pub struct Cli {
+    #[command(subcommand)]
+    pub command: Option<Command>,
+
     /// Files or directories to analyze
     #[arg(default_value = ".")]
     pub paths: Vec<PathBuf>,

@@ -14,6 +14,7 @@ pub mod files;
 pub mod finding;
 pub mod flags;
 mod git;
+pub mod hook;
 mod judge;
 pub mod language;
 pub mod limits;

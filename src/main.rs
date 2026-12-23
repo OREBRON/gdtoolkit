@@ -11,6 +11,7 @@ use gdtoolkit::{
     baseline::Baseline,
     cli::{Cli, GUIDE},
     files,
+    hook::Command,
     language::Language,
     limits::Limits,
     report::Report,
@@ -34,6 +35,9 @@ async fn main() -> ExitCode {
 
 /// Returns whether everything is within the limits.
 async fn run(cli: Cli) -> Result<bool> {
+    if let Some(Command::Hook(hook)) = &cli.command {
+        return hook.execute().map(|()| true);
+    }
     if cli.help_llm {
         print!("{GUIDE}");
         return Ok(true);
