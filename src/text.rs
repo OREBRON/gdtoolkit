@@ -4,6 +4,7 @@ use std::fmt::{self, Display, Formatter};
 
 use crate::{
     finding::{Finding, Status, SyntaxError},
+    limits::Limits,
     metric::Metric,
     report::{Report, Summary},
 };
@@ -16,8 +17,7 @@ impl Display for Report {
             write!(f, " {files} not fully measured, see WARNING.")?;
         }
         writeln!(f)?;
-        let limits = Metric::ALL.map(|m| format!("{} {}", m.name(), self.limits.get(m)));
-        writeln!(f, "Limits: {}", limits.join(", "))?;
+        writeln!(f, "{}", self.limits)?;
         for error in &self.syntax_errors {
             writeln!(f, "{error}")?;
         }
@@ -36,6 +36,13 @@ impl Report {
             (true, false) => "INCOMPLETE",
             (true, true) => "PASS",
         }
+    }
+}
+
+impl Display for Limits {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        let limits = Metric::ALL.map(|m| format!("{} {}", m.name(), self.get(m)));
+        write!(f, "Limits: {}", limits.join(", "))
     }
 }
 

@@ -1,11 +1,18 @@
 //! What a file scored in the base.
 
-use anyhow::Result;
+use std::iter;
 
-use crate::{analysis, baseline::Known, language::Language};
+use anyhow::Result;
+use serde::{Deserialize, Serialize};
+
+use crate::{
+    analysis::{self, Analysis},
+    baseline::Known,
+    language::Language,
+};
 
 /// The base version of a file; empty if the file is new
-#[derive(Default)]
+#[derive(Clone, Default, Serialize, Deserialize)]
 pub struct Old {
     pub scores: Known,
     /// Where the parser lost track of the base version, so that `scores` may be wrong
@@ -15,13 +22,16 @@ pub struct Old {
 impl Old {
     /// A version that is not valid UTF-8 can still be measured: the rest of it counts.
     pub fn measure(content: &[u8], language: Language) -> Result<Self> {
-        let analysis = analysis::analyze(&String::from_utf8_lossy(content), language)?;
-        let scores = analysis.entries();
-        Ok(Self {
-            scores: scores
-                .map(|entry| (entry.name.clone(), entry.scores.clone()))
-                .collect(),
+        analysis::analyze(&String::from_utf8_lossy(content), language).map(Self::from)
+    }
+}
+
+impl From<Analysis> for Old {
+    fn from(analysis: Analysis) -> Self {
+        let entries = iter::once(analysis.file).chain(analysis.functions);
+        Self {
+            scores: entries.map(|entry| (entry.name, entry.scores)).collect(),
             syntax_error: analysis.syntax_error,
-        })
+        }
     }
 }

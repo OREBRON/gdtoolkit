@@ -11,7 +11,7 @@ use gdtoolkit::{
     baseline::Baseline,
     cli::{Cli, GUIDE},
     files,
-    hook::Command,
+    hook::{self, Command},
     language::Language,
     limits::Limits,
     report::Report,
@@ -23,20 +23,33 @@ type Analyses = [(Analysis, PathBuf)];
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> ExitCode {
-    match run(Cli::parse()).await {
+    let cli = match Cli::try_parse() {
+        Ok(cli) => cli,
+        Err(message) => return print_message(&message),
+    };
+    match run(cli).await {
         Ok(true) => ExitCode::SUCCESS,
         Ok(false) => ExitCode::from(1),
         Err(error) => {
             eprintln!("error: {error:#}");
-            ExitCode::from(2)
+            hook::failure()
         }
+    }
+}
+
+/// Prints what clap has to say: wrong arguments, `--help` or `--version`.
+fn print_message(message: &clap::Error) -> ExitCode {
+    let _ = message.print();
+    match message.exit_code() {
+        0 => ExitCode::SUCCESS,
+        _ => hook::failure(),
     }
 }
 
 /// Returns whether everything is within the limits.
 async fn run(cli: Cli) -> Result<bool> {
     if let Some(Command::Hook(hook)) = &cli.command {
-        return hook.execute().map(|()| true);
+        return hook.execute().await.map(|()| true);
     }
     if cli.help_llm {
         print!("{GUIDE}");
