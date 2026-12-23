@@ -106,6 +106,8 @@ The exit code covers all findings, also those that are not shown.
 - `--all` adds every metric and a `status` (`ok`, `accepted`, `failed`).
 - `syntax_errors` lists the files whose scores may be wrong, each with its `path` and the `line` where
   the parser lost track. If it is not empty, `passed: true` corresponds to `INCOMPLETE`.
+  `"in_base": true` marks a mistake in the old version that `--base` compares with; `line` is the line
+  there.
 - Errors (exit code `2`) are written to stderr as plain text in every format.
 
 ## Metrics
@@ -180,12 +182,21 @@ In GitHub Actions, fetch the whole history. In a pull request, `main` is only kn
 - run: gdtoolkit --base origin/main
 ```
 
+This is for pull requests. On a push to `main`, the base is the pushed commit itself, so the check always
+passes. Use `gdtoolkit --base ${{ github.event.before }}` there, or a [baseline](#baseline).
+
 Limitations:
 
 - Functions are matched by file and name. One that you rename or move to another file counts as new.
 - A moved file is recognized if you did not edit it, or if you moved it with `git mv` and most of it
   stayed the same. After a plain `mv` and an edit, everything in it counts as new until you `git add` it.
-- Everything in a copy of a file counts as new.
+- Everything in a copy of a file counts as new. A moved file is a copy, too, if there is a file at its
+  old path again.
+- Files of a submodule always count as new when you check the repository around it.
+- If the old version of a file has a syntax error, its scores may be wrong. Once you fix the error, old
+  code can look new or worse. The file then gets a `WARNING`, and `PASS` becomes `INCOMPLETE`.
+- A shallow or partial clone can lack the old versions. Nothing is downloaded; the tool ends with an
+  error. Fetch the whole history, or clone without `--filter`.
 - Only code is compared, not settings: nothing reports that a limit in `gdtoolkit.toml` was raised.
 
 **`--base` or a baseline?** Use `--base` if the project is in git: there is no file to create and keep up

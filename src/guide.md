@@ -29,12 +29,15 @@ On a large project, pass a path instead of --limit 0 to keep the output small.
   that are over their limit. A score equal to the limit passes.
 - `<file>` stands for the whole file.
 - `(baseline 52)` means that this function may score up to 52 because it was recorded earlier.
-- `(was 12)` appears with --base: the score before the change. A failing function without it is new.
+- `(was 12)` appears with --base: the score before the change. A failing function without it counts as new.
 - `player.gd:12 WARNING: syntax not understood` means that the scores of that file may be wrong or
   too low. INCOMPLETE means that nothing else is over a limit: do not take it for PASS. Look at that
   line and the one above it for a mistake, such as a missing `:` or `)`. Valid code can cause it
   too, such as `$%Node` or `for x in y: if x: f()` on one line. Do not rewrite valid code only to
   remove the warning; tell the user that the file was not fully measured.
+- `player.gd:12 WARNING: syntax of the base version not understood` appears with --base. The mistake
+  is in line 12 of the old version, so its scores may be wrong and old code may look new or worse.
+  INCOMPLETE can come from this alone. Do not rewrite code that you did not touch; tell the user.
 
 Exit code: 0 no limit exceeded (PASS or INCOMPLETE), 1 over a limit, 2 error (the message is on
 stderr).
