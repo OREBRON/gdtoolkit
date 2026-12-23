@@ -6,6 +6,8 @@ and files over a limit, worst first. An agent checks the code it wrote, sees wha
 measures the result again.
 
 It does not need Godot to be installed. It only reads your source code: it never changes or runs it.
+`gdtoolkit hook install` writes two settings files for your agents into the project, see
+[Automatic check](#automatic-check).
 
 ## Use it with an agent
 
@@ -15,7 +17,19 @@ It does not need Godot to be installed. It only reads your source code: it never
    cargo install --locked --git https://github.com/OREBRON/gdtoolkit
    ```
 
-2. Add this to the `AGENTS.md` or `CLAUDE.md` of your project:
+2. Recommended for Claude Code and Codex: let the agent's changes be checked automatically. Run this once
+   in the root folder of your project:
+
+   ```bash
+   gdtoolkit hook install
+   ```
+
+   When the agent finishes a turn and its changes put code over a limit, it is sent back once with the
+   findings. Codex runs the hook only after you approved it once: type `/hooks` in Codex. More about
+   this in [Automatic check](#automatic-check).
+
+3. Add this to the `AGENTS.md` or `CLAUDE.md` of your project, also if you use the hook, so that the
+   agent knows the tool:
 
    ```markdown
    ## Code complexity
@@ -28,7 +42,7 @@ It does not need Godot to be installed. It only reads your source code: it never
    left `main`, so the agent does not start to clean up older code. Nothing has to be recorded first,
    also if the project already has violations.
 
-3. If the project is not in git, record a [baseline](#baseline) instead and write the command above as
+4. If the project is not in git, record a [baseline](#baseline) instead and write the command above as
    `gdtoolkit --baseline complexity.json`.
 
 `gdtoolkit --help-llm` tells the agent how to read the output, how to lower each metric, which
@@ -38,14 +52,16 @@ Decisions made with agents in mind:
 
 - **Short output:** Each finding is one line with only the metrics over their limit. Only the 50
   worst are shown by default, so the context does not fill up.
-- **Only its own changes:** `--base` leaves out violations that were there before.
+- **Only its own changes:** `--base` and the hook leave out violations that were there before.
+- **No reminder needed:** The hook speaks up by itself, but only if there is something to fix.
 - **Clear result:** The first line starts with `PASS`, `FAIL` or, if a file could not be fully read,
   `INCOMPLETE`.
 - **No comment to silence a finding:** Nothing written in the code can hide a violation.
 - **A baseline never gets looser:** An existing baseline takes no new violations and no higher scores.
 
-An agent can still change `gdtoolkit.toml` or delete the baseline. The guide forbids it unless you
-ask for it, but the tool cannot prevent it, so review changes to these two files before you accept them.
+An agent can still change `gdtoolkit.toml`, delete the baseline or remove the hook. The guide forbids it
+unless you ask for it, but the tool cannot prevent it, so review changes to these files before you accept
+them.
 
 ## Commands
 
@@ -55,11 +71,13 @@ gdtoolkit player.gd scripts/       # only these files and folders
 gdtoolkit --base main              # only what is new or worse than on main
 gdtoolkit --all player.gd          # every score, also those within the limits
 gdtoolkit --max-cognitive 20       # change a limit for this run
+gdtoolkit hook install             # check the changes of agents automatically
 ```
 
 Exit code: `0` no limit exceeded (`PASS` or `INCOMPLETE`), `1` at least one limit exceeded, `2` error.
 With `--base` or `--baseline`, violations that are not new and did not get worse do not count.
 Files covered by `.gitignore`, hidden folders and `addons/` are skipped.
+A file or folder that is called `hook` is checked with `gdtoolkit ./hook`.
 
 ## Output
 
@@ -203,6 +221,57 @@ Limitations:
 to date. But once a violation is merged into `main`, it is part of the base and accepted from then on.
 Use a [baseline](#baseline) if the project is not in git, or if CI should check the whole project and
 accept only the violations you recorded. The two cannot be combined.
+
+## Automatic check
+
+`gdtoolkit hook install` sets up a hook: a command that Claude Code and Codex run by themselves. Run it in
+the root folder of your project. The project does not have to be in git.
+
+```bash
+gdtoolkit hook install       # for both agents; --claude or --codex for one of them
+gdtoolkit hook uninstall     # removes the hook, with the same options
+```
+
+- It adds the hook to `.claude/settings.json` and `.codex/hooks.json` and keeps everything else in these
+  files. Commit them if the hook should work for everybody on the project.
+- Codex runs the hook only after you approved it once: start Codex in the folder and type `/hooks`.
+- `uninstall` removes only the hook, and the files and folders that are empty then.
+
+When a session starts, the hook remembers the scores of all files. Whenever the agent finishes a turn, the
+hook compares. If a function or file is over a limit and is new or scores higher than before the turn, the
+agent is sent back once with a message like this:
+
+```text
+gdtoolkit: 2 functions or files are over a limit and new or worse than before this turn.
+Limits: cognitive 15, cyclomatic 10, function-lines 50, parameters 5, nesting 4, file-lines 500
+player.gd:36 _process: cognitive 19 (was 12), nesting 5 (was 3)
+player.gd:80 dash: cyclomatic 12
+If you wrote this, simplify it now without changing what it does; `gdtoolkit --help-llm` explains how. If that would make the code worse, or the change is not yours, leave it and tell the user. This is reported only once.
+```
+
+- If nothing is new or worse, the agent gets no message, so the hook costs no context.
+- A new syntax error is reported in the same way.
+- At most 20 findings are listed, worst first.
+- While subagents are still working, the hook waits for them.
+- [Project settings](#project-settings) and feature flags apply as usual.
+- An error, such as a mistake in `gdtoolkit.toml`, never blocks the agent.
+- The scores are stored in the cache folder of your user, never in the project: `~/.cache/gdtoolkit/` on
+  Linux, `~/Library/Caches/gdtoolkit/` on macOS, `%LOCALAPPDATA%\gdtoolkit\` on Windows. A new session
+  deletes those that are older than 7 days.
+
+Limitations:
+
+- It is a reminder: the agent is sent back once per turn and may still leave the code as it is.
+- Changes that somebody else makes in the same folder at the same time are reported too: by you, a second
+  agent or a `git pull`.
+- Functions are matched by file and name, as with [`--base`](#check-only-your-changes). A file that was
+  moved and edited in the same turn counts as new.
+- If the agent moves to another worktree during the session, its first turn there is not checked.
+- Everybody who works on the project needs `gdtoolkit` in `PATH`, otherwise their agent shows a hook error.
+- Only code is compared, not settings: nothing reports that a limit in `gdtoolkit.toml` was raised.
+
+The hook does not replace a check in CI. Use [`--base`](#check-only-your-changes) or a
+[baseline](#baseline) there.
 
 ## Baseline
 

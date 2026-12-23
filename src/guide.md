@@ -130,6 +130,23 @@ your branch left REF. It fails only on what is over a limit and is new or got wo
 - It cannot be combined with --baseline or --write-baseline.
 - Exit code 2 means that nothing was compared. The message says what to do.
 
+## Hook
+
+In some projects a hook checks your changes whenever you finish a turn. If it finds something, you are
+sent back with a message:
+
+    gdtoolkit: 1 function or file is over a limit and new or worse than before this turn.
+    Limits: cognitive 15, cyclomatic 10, function-lines 50, parameters 5, nesting 4, file-lines 500
+    player.gd:36 _process: cognitive 19 (was 12)
+
+- `(was 12)` is the score before this turn. A function without it is new.
+- If you wrote this code, simplify it now. Then check it yourself with `gdtoolkit player.gd`: the hook
+  reports everything only once, also if it is still over the limit.
+- If that would make the code worse, leave it and tell the user. Do the same if the change is not yours:
+  the user, another agent or a `git pull` can cause the message too.
+- Do not install, change or remove the hook (`gdtoolkit hook run` in `.claude/settings.json` and
+  `.codex/hooks.json`), unless the user asks for it.
+
 ## Baseline
 
 A baseline is a JSON file with the violations that existed when the project started to use
