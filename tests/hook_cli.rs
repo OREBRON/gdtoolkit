@@ -41,7 +41,8 @@ fn mistakes_install_nothing() {
 
 #[test]
 fn options_of_the_check_cannot_be_combined_with_hook() {
-    let game = game("cli-options");
+    // `hook` after an option is a path, and there is none here.
+    let game = Game::new("cli-options", &[("player.gd", &function("good", 1))]);
     let before = game.files();
     for option in [
         &["--limit", "3"][..],
