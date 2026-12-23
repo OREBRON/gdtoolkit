@@ -1,0 +1,11 @@
+{
+  "session_id": "11111111-2222-3333-4444-555555555555",
+  "turn_id": "66666666-7777-8888-9999-000000000000",
+  "transcript_path": null,
+  "cwd": "/project",
+  "hook_event_name": "Stop",
+  "model": "gpt-6.3-astra",
+  "permission_mode": "default",
+  "stop_hook_active": false,
+  "last_assistant_message": "hello"
+}

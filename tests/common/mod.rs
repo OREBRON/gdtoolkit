@@ -4,6 +4,8 @@
 #![allow(dead_code)]
 
 pub mod git;
+pub mod hook;
+pub mod settings;
 
 use std::{
     fs,
