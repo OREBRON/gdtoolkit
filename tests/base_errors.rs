@@ -144,6 +144,27 @@ fn a_name_for_both_a_branch_and_a_tag_is_ambiguous() {
     }
 }
 
+/// Git prefers these names, so without a check nothing would seem to have changed.
+#[test]
+fn other_names_cannot_hide_the_base() {
+    for (base, hiding) in [
+        ("origin/main", "refs/heads/origin/main"),
+        ("origin/main", "refs/tags/origin/main"),
+        ("main", "refs/main"),
+        ("main", "main"),
+    ] {
+        let repo = repo("base-hidden");
+        repo.git(&["update-ref", "refs/remotes/origin/main", "main"]);
+        repo.git(&["checkout", "-q", "-b", "topic"]);
+        repo.commit();
+        let (code, _) = run(&repo.folder, &["--base", base]);
+        assert_eq!(code, 1, "{base} is not hidden yet");
+        repo.git(&["update-ref", hiding, "HEAD"]);
+        let message = error(&repo.folder, &["--base", base]);
+        assert_mentions(&message, &format!("`{base}` is ambiguous"));
+    }
+}
+
 #[test]
 fn full_names_are_not_ambiguous() {
     let repo = repo_with_two_v1("base-full-name");

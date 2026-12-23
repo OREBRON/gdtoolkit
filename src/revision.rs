@@ -48,21 +48,20 @@ fn resolve(git: &Git, reference: &str) -> Result<String> {
              history: `fetch-depth: 0`)"
         )
     })?;
-    refuse_ambiguous(git, reference)?;
+    refuse_ambiguous(git, reference, &commit)?;
     Ok(commit)
 }
 
-/// Git would silently prefer the tag, or only print a warning.
-fn refuse_ambiguous(git: &Git, reference: &str) -> Result<()> {
-    let (branch, tag) = (
-        format!("refs/heads/{reference}"),
-        format!("refs/tags/{reference}"),
-    );
-    if let (Some(a), Some(b)) = (find(git, &branch)?, find(git, &tag)?) {
+/// Git silently picks one of several refs with the same short name. A new branch or tag called
+/// `origin/main` would then be compared with instead of the remote branch.
+fn refuse_ambiguous(git: &Git, reference: &str, commit: &str) -> Result<()> {
+    for kind in ["refs", "refs/tags", "refs/heads", "refs/remotes"] {
+        let other = find(git, &format!("{kind}/{reference}"))?;
         ensure!(
-            a == b,
-            "`{reference}` is ambiguous: a branch and a tag with this name lead to different \
-             commits; use `{branch}` or `{tag}`"
+            other.is_none_or(|other| other == commit),
+            "`{reference}` is ambiguous: `{kind}/{reference}` is another commit than the one git \
+             picks; use the full name, such as `refs/heads/{reference}`, `refs/tags/{reference}` \
+             or `refs/remotes/{reference}`"
         );
     }
     Ok(())
