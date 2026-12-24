@@ -9,7 +9,7 @@ use std::{
 use anyhow::{Context, Result};
 
 use crate::{
-    analysis,
+    analysis::{self, Analysis},
     files::discover,
     hook::{
         hash::hash,
@@ -65,24 +65,29 @@ impl Comparison<'_> {
             self.changes.report.skip_unchanged();
             return Ok(same.clone());
         }
-        let old = before.map(|version| version.measured.clone());
-        let old = old.unwrap_or_default();
         // One file that is not valid UTF-8 must not stop the check of all others.
         let analysis = analysis::analyze(&String::from_utf8_lossy(&source), language)?;
         if self.before.has_seen(&key(path), hash) {
             self.changes.report.skip_unchanged();
-            let measured = Old::from(analysis);
-            return Ok(Version { hash, measured });
+        } else {
+            self.judge(path, &analysis, before);
         }
-        self.changes.report.add_changed(path, &analysis, &old);
+        let is_broken = analysis.syntax_error.is_some();
+        let intact = before.filter(|_| is_broken).and_then(Version::last_intact);
+        let measured = Old::from(analysis);
+        Ok(Version {
+            hash,
+            measured,
+            intact,
+        })
+    }
+
+    fn judge(&mut self, path: &Path, analysis: &Analysis, before: Option<&Version>) {
+        let old = before.map(Version::allowed).unwrap_or_default();
+        self.changes.report.add_changed(path, analysis, &old);
         if analysis.syntax_error.is_some() && old.syntax_error.is_none() {
             self.changes.broken.push(key(path));
         }
-        let mut measured = Old::from(analysis);
-        if measured.syntax_error.is_some() {
-            measured.complete_with(&old);
-        }
-        Ok(Version { hash, measured })
     }
 }
 

@@ -116,3 +116,32 @@ fn a_repaired_file_does_not_make_old_code_look_new() {
     game.write("player.gd", &(function("a", 2) + &function("old", 12)));
     assert_eq!(game.findings(), ["player.gd:6 old: cyclomatic 13 (was 12)"]);
 }
+
+/// `old` with a mistake inside, so that the parser loses most of it
+fn torn(more: &str) -> String {
+    let code = function("old", 11);
+    let (start, end) = code.split_at(code.find("\tif").unwrap());
+    format!("{start}\tvar x = (1 +\n{end}{more}")
+}
+
+#[test]
+fn a_repair_may_take_several_turns() {
+    let game = game("syntax-hook-slow", &function("old", 11));
+    game.write("player.gd", &torn(""));
+    assert!(game.stop().is_some());
+    game.write("player.gd", &torn("\nvar a = 1\n"));
+    game.stop();
+    game.write("player.gd", &(function("old", 11) + "\nvar b = 1\n"));
+    assert_eq!(game.stop(), None);
+}
+
+#[test]
+fn a_mistake_can_come_back_before_the_repair() {
+    let game = game("syntax-hook-twice", &function("old", 11));
+    for end in ["\nvar a = 1\n", "\nvar b = 1\n"] {
+        game.write("player.gd", &torn(""));
+        game.stop();
+        game.write("player.gd", &(function("old", 11) + end));
+        assert_eq!(game.stop(), None, "{end}");
+    }
+}

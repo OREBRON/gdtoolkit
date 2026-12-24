@@ -26,15 +26,10 @@ impl Old {
         analysis::analyze(&String::from_utf8_lossy(content), language).map(Self::from)
     }
 
-    /// After a mistake in the code, functions can be missing or measured wrong. They must not look
-    /// new or worse once it is repaired, so this keeps what was known of them from `before`.
-    pub fn complete_with(&mut self, before: &Self) {
-        for (name, scores) in &before.scores {
-            let own = self.scores.entry(name.clone()).or_default();
-            // If the mistake is older, it may stay for good, and lower scores have to count.
-            if own.is_empty() || before.syntax_error.is_none() {
-                raise(own, scores);
-            }
+    /// Adds what is only in `known`, and keeps the higher score of the rest.
+    pub fn raise_to(&mut self, known: &Known) {
+        for (name, scores) in known {
+            raise(self.scores.entry(name.clone()).or_default(), scores);
         }
     }
 }

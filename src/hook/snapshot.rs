@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use serde::{Deserialize, Serialize};
 
 use crate::{
+    baseline::Known,
     hook::{compare::Changes, hash::hash},
     old::Old,
 };
@@ -31,6 +32,27 @@ pub struct Version {
     /// Of the content
     pub hash: u64,
     pub measured: Old,
+    /// The scores before the session brought in a syntax error, while the file has one
+    pub intact: Option<Known>,
+}
+
+impl Version {
+    /// What the next version may score. After a mistake, functions can be missing or measured
+    /// wrong, and they must not look new or worse once it is repaired.
+    pub fn allowed(&self) -> Old {
+        let mut allowed = self.measured.clone();
+        if let Some(known) = &self.intact {
+            allowed.raise_to(known);
+        }
+        allowed
+    }
+
+    /// The scores of the last version without a syntax error, if the hook has seen one
+    pub fn last_intact(&self) -> Option<Known> {
+        let is_intact = self.measured.syntax_error.is_none();
+        let own = is_intact.then_some(&self.measured.scores);
+        self.intact.as_ref().or(own).cloned()
+    }
 }
 
 impl Snapshot {
@@ -67,12 +89,12 @@ impl Snapshot {
     /// Takes over the old state of what the agent was not told, so that the next turn reports it.
     pub fn postpone(&mut self, before: &Self, changes: &Changes) {
         for finding in &changes.report.findings {
-            let old = before.get(&finding.path);
-            let old = old.and_then(|version| version.measured.scores.get(&finding.name));
+            let old = before.get(&finding.path).map(Version::allowed);
+            let old = old.and_then(|mut old| old.scores.remove(&finding.name));
             if let Some(now) = self.files.get_mut(&finding.path) {
                 now.hash = OUTDATED;
                 let scores = &mut now.measured.scores;
-                scores.insert(finding.name.clone(), old.cloned().unwrap_or_default());
+                scores.insert(finding.name.clone(), old.unwrap_or_default());
             }
         }
         for path in &changes.broken {
