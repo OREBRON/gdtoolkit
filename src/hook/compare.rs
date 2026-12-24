@@ -73,7 +73,11 @@ impl Comparison<'_> {
         if analysis.syntax_error.is_some() && old.syntax_error.is_none() {
             self.changes.broken.push(key(path));
         }
-        let measured = Old::from(analysis);
+        let mut measured = Old::from(analysis);
+        if measured.syntax_error.is_some() {
+            // Functions can be missing now. They must not look new once the mistake is repaired.
+            measured.raise_to(&old.scores);
+        }
         Ok(Version { hash, measured })
     }
 }

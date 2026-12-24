@@ -86,3 +86,20 @@ fn an_agent_that_was_sent_back_hears_of_it_in_the_next_turn() {
     assert_eq!(game.stop_active(), None);
     assert_eq!(game.findings(), [warning(1)]);
 }
+
+/// Without its `)`, the first function swallows the second one.
+#[test]
+fn a_repaired_file_does_not_make_old_code_look_new() {
+    let old = function("old", 11);
+    let game = game("syntax-hook-repaired", &(function("a", 1) + &old));
+    game.write(
+        "player.gd",
+        &(function("a", 1).replace("(a):", "(a:") + &old),
+    );
+    assert!(game.findings().contains(&warning(1)));
+    game.write("player.gd", &(function("a", 2) + &old));
+    assert_eq!(game.stop_active(), None);
+    assert_eq!(game.stop(), None);
+    game.write("player.gd", &(function("a", 2) + &function("old", 12)));
+    assert_eq!(game.findings(), ["player.gd:6 old: cyclomatic 13 (was 12)"]);
+}

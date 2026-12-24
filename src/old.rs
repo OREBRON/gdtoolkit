@@ -24,6 +24,17 @@ impl Old {
     pub fn measure(content: &[u8], language: Language) -> Result<Self> {
         analysis::analyze(&String::from_utf8_lossy(content), language).map(Self::from)
     }
+
+    /// Adds the entries that are only in `other`, and keeps the higher score of the rest.
+    pub fn raise_to(&mut self, other: &Known) {
+        for (name, scores) in other {
+            let own = self.scores.entry(name.clone()).or_default();
+            for (&metric, &score) in scores {
+                let own = own.entry(metric).or_default();
+                *own = score.max(*own);
+            }
+        }
+    }
 }
 
 impl From<Analysis> for Old {
