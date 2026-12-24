@@ -19,7 +19,9 @@ pub fn install(chosen: &Chosen) -> Result<()> {
             println!("{name}: already in {file}");
         }
     }
-    print!("Start the agent in this folder.");
+    print!(
+        "Start the agent in this folder. Commit the files, or git worktrees will not have the hook."
+    );
     if chosen.has_codex() {
         print!(" Codex runs the hook only after you approved it once: type /hooks in Codex.");
     }

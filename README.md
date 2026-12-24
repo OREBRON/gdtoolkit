@@ -233,7 +233,8 @@ gdtoolkit hook uninstall     # removes the hook, with the same options
 ```
 
 - It adds the hook to `.claude/settings.json` and `.codex/hooks.json` and keeps everything else in these
-  files. Commit them if the hook should work for everybody on the project.
+  files. Commit them: git worktrees and other people on the project only have the hook then.
+- Start the agent in the same folder. Claude Code does not run the hook if you start it in a subfolder.
 - Codex runs the hook only after you approved it once: start Codex in the folder and type `/hooks`.
 - `uninstall` removes only the hook, and the files and folders that are empty then.
 
@@ -264,7 +265,9 @@ Limitations:
 - It is a reminder: the agent is sent back once per turn and may still leave the code as it is.
 - Changes that somebody else made in the same folder since the agent last stopped are reported too: by you,
   a second agent or a `git pull`. So is old code that the hook sees for the first time, for example after
-  you removed an `exclude`.
+  you removed an `exclude`, or that comes with another branch.
+- If another hook or `/goal` keeps the agent working, this hook still speaks up only once until the agent
+  really stops. The rest is reported in the next turn, but not if the session is resumed before that.
 - Functions are matched by file and name, as with [`--base`](#check-only-your-changes). A file that was
   moved and edited in the same turn counts as new.
 - If the agent moves to another worktree during the session, its first turn there is not checked.

@@ -8,7 +8,8 @@ use common::{
 };
 use serde_json::{Value, json};
 
-const NEXT: &str = "Start the agent in this folder.";
+const NEXT: &str =
+    "Start the agent in this folder. Commit the files, or git worktrees will not have the hook.";
 const APPROVE: &str = " Codex runs the hook only after you approved it once: type /hooks in Codex.";
 
 #[test]
