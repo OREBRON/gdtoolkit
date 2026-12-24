@@ -15,6 +15,7 @@ mod input;
 mod install;
 mod project;
 mod reason;
+mod replace;
 mod run;
 mod settings;
 mod snapshot;

@@ -10,7 +10,7 @@ use anyhow::{Context, Result, ensure};
 use serde::Serialize;
 use serde_json::{Map, Serializer, Value, ser::PrettyFormatter};
 
-use crate::files::folder;
+use crate::{files::folder, hook::replace::replace};
 
 /// The content of one file; empty if there is no file
 pub struct Settings {
@@ -35,13 +35,9 @@ impl Settings {
         })
     }
 
-    /// Writes through a link, so that the link stays.
     pub fn write(&self) -> Result<()> {
-        let write = || {
-            fs::create_dir_all(folder(&self.file))?;
-            fs::write(&self.file, self.styled()?)
-        };
-        write().with_context(|| format!("cannot write {}", self.file.display()))
+        replace(&self.file, self.styled()?.as_bytes())
+            .with_context(|| format!("cannot write {}", self.file.display()))
     }
 
     /// Deletes the file, and its folder if that is empty then.

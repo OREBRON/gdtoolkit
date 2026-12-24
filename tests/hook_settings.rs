@@ -2,6 +2,8 @@
 
 mod common;
 
+use std::fs;
+
 use common::{
     hook::{CLAUDE, CODEX, Game},
     settings::others,
@@ -86,4 +88,37 @@ fn a_link_stays_and_the_file_it_leads_to_is_changed() {
     assert_eq!(code, 0, "{output}");
     assert!(link.is_symlink());
     assert_eq!(std::fs::read_to_string(&target).unwrap(), others());
+}
+
+#[test]
+fn a_read_only_file_is_left_alone() {
+    let game = Game::new("settings-read-only", &[(CLAUDE, &others())]);
+    let file = game.folder.join(CLAUDE);
+    let set = |readonly| {
+        let mut permissions = fs::metadata(&file).unwrap().permissions();
+        permissions.set_readonly(readonly);
+        fs::set_permissions(&file, permissions).unwrap();
+    };
+    set(true);
+    let before = game.files();
+    let (code, output) = game.call(&["hook", "install", "--claude"]);
+    let after = game.files();
+    set(false);
+    assert_eq!(code, 2, "{output}");
+    assert!(output.contains(CLAUDE), "{output}");
+    assert_eq!(after, before);
+}
+
+/// The shell allows no program to write a single byte, as on a full disk.
+#[cfg(unix)]
+#[test]
+fn a_failed_write_keeps_the_old_file() {
+    let game = Game::new("settings-full-disk", &[(CLAUDE, &others())]);
+    let before = game.files();
+    let mut shell = game.command_of("sh", &game.folder);
+    let script = "trap '' XFSZ; ulimit -f 0; exec \"$0\" hook install --claude";
+    let program = env!("CARGO_BIN_EXE_gdtoolkit");
+    let output = shell.args(["-c", script, program]).output().unwrap();
+    assert_eq!(output.status.code(), Some(2));
+    assert_eq!(game.files(), before);
 }

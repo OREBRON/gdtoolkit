@@ -4,7 +4,6 @@ use std::{
     env,
     fs::{self, DirEntry},
     path::{Path, PathBuf},
-    process,
     time::Duration,
 };
 
@@ -12,7 +11,7 @@ use anyhow::{Context, Result};
 
 use crate::{
     files::folder,
-    hook::{hash::hash, snapshot::Snapshot},
+    hook::{hash::hash, replace::replace, snapshot::Snapshot},
 };
 
 const MAX_AGE: Duration = Duration::from_secs(7 * 24 * 60 * 60);
@@ -37,19 +36,8 @@ impl Store {
 
     pub fn save(&self, snapshot: &Snapshot) -> Result<()> {
         let json = serde_json::to_vec(snapshot)?;
-        self.replace(&json)
+        replace(&self.file, &json)
             .with_context(|| format!("cannot write the snapshot {}", self.file.display()))
-    }
-
-    /// Never leaves half a snapshot behind.
-    fn replace(&self, json: &[u8]) -> Result<()> {
-        fs::create_dir_all(folder(&self.file))?;
-        let new = self.file.with_extension(format!("{}.tmp", process::id()));
-        let written = fs::write(&new, json).and_then(|()| fs::rename(&new, &self.file));
-        if written.is_err() {
-            let _ = fs::remove_file(&new);
-        }
-        Ok(written?)
     }
 
     /// Deletes what other sessions left behind long ago. It does not matter if that fails.

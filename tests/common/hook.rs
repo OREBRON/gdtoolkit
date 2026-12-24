@@ -114,11 +114,17 @@ impl Game {
     }
 
     fn command(&self, folder: &Path, args: &[&str]) -> Command {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_gdtoolkit"));
+        let mut command = self.command_of(env!("CARGO_BIN_EXE_gdtoolkit"), folder);
+        command.args(args);
+        command
+    }
+
+    /// Any program, with the home and cache folder of this game
+    pub fn command_of(&self, program: &str, folder: &Path) -> Command {
+        let mut command = Command::new(program);
         git::isolate(&mut command);
         command
             .current_dir(folder)
-            .args(args)
             .env("XDG_CACHE_HOME", self.root.join("cache"))
             .env("LOCALAPPDATA", self.root.join("cache"))
             .env("HOME", &self.home)
