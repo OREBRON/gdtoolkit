@@ -211,10 +211,13 @@ impl Game {
 
     /// The folder for the snapshots
     pub fn sessions(&self) -> PathBuf {
+        // The home folder can be a link to another folder of this game.
+        let home = fs::read_link(&self.home).map(|folder| self.root.join(folder));
+        let home = home.unwrap_or_else(|_| self.home.clone());
         let cache = if cfg!(target_os = "macos") {
-            self.home.join("Library/Caches")
+            home.join("Library/Caches")
         } else if cfg!(unix) && !self.has_xdg_cache {
-            self.home.join(".cache")
+            home.join(".cache")
         } else {
             self.root.join("cache")
         };

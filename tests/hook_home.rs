@@ -28,6 +28,8 @@ fn the_home_folder_does_not_count() {
 #[test]
 fn the_home_folder_does_not_count_if_home_is_a_link() {
     let mut game = at_home("project-home-link");
+    // As on macOS, where the snapshots are always below the home folder
+    game.has_xdg_cache = false;
     game.home = game.root.join("link");
     std::os::unix::fs::symlink("game", &game.home).unwrap();
     assert_eq!(game.turn_in(&game.folder, "a.gd"), [""; 0]);
