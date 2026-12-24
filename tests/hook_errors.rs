@@ -3,6 +3,8 @@
 
 mod common;
 
+use std::fs;
+
 use common::{function, hook::Game};
 use serde_json::{Value, json};
 
@@ -32,6 +34,19 @@ fn invalid_input_is_an_error() {
         assert_eq!(answer.code, 1, "{text}");
     }
     assert!(game.stop().is_some());
+}
+
+/// One such file must not switch off the hook for the whole project.
+#[test]
+fn code_that_is_not_utf_8_is_still_checked() {
+    let game = game("errors-encoding");
+    let code = [b"# \xe9\n", function("run", 11).as_bytes()].concat();
+    fs::write(game.folder.join("b.gd"), code).unwrap();
+    let expected = [
+        "b.gd:2 run: cyclomatic 12",
+        "player.gd:1 dash: cyclomatic 12 (was 6)",
+    ];
+    assert_eq!(game.findings(), expected);
 }
 
 #[test]

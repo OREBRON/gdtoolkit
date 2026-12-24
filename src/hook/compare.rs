@@ -56,9 +56,8 @@ pub fn compare(setup: &Setup, before: &Snapshot) -> Result<(Changes, Snapshot)> 
 impl Comparison<'_> {
     /// Returns what the new snapshot has to say about the file.
     fn add(&mut self, path: &Path, language: Language) -> Result<Version> {
-        let source =
-            fs::read_to_string(path).with_context(|| format!("cannot read {}", path.display()))?;
-        let hash = hash(source.as_bytes());
+        let source = fs::read(path).with_context(|| format!("cannot read {}", path.display()))?;
+        let hash = hash(&source);
         let before = self.before.get(&key(path));
         // A new file may be one that was moved.
         let same = before.or_else(|| self.gone.get(&hash).copied());
@@ -68,7 +67,8 @@ impl Comparison<'_> {
         }
         let old = before.map(|version| version.measured.clone());
         let old = old.unwrap_or_default();
-        let analysis = analysis::analyze(&source, language)?;
+        // One file that is not valid UTF-8 must not stop the check of all others.
+        let analysis = analysis::analyze(&String::from_utf8_lossy(&source), language)?;
         self.changes.report.add_changed(path, &analysis, &old);
         if analysis.syntax_error.is_some() && old.syntax_error.is_none() {
             self.changes.broken.push(key(path));
