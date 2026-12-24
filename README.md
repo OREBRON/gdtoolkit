@@ -76,7 +76,7 @@ gdtoolkit hook install             # check the changes of agents automatically
 
 Exit code: `0` no limit exceeded (`PASS` or `INCOMPLETE`), `1` at least one limit exceeded, `2` error.
 With `--base` or `--baseline`, violations that are not new and did not get worse do not count.
-Files covered by `.gitignore`, hidden folders and `addons/` are skipped.
+Files covered by the `.gitignore` of the project, hidden folders and `addons/` are skipped.
 A file or folder that is called `hook` is checked with `gdtoolkit ./hook`.
 
 ## Output
@@ -262,12 +262,14 @@ If you wrote this, simplify it now without changing what it does; `gdtoolkit --h
 Limitations:
 
 - It is a reminder: the agent is sent back once per turn and may still leave the code as it is.
-- Changes that somebody else makes in the same folder at the same time are reported too: by you, a second
-  agent or a `git pull`.
+- Changes that somebody else made in the same folder since the agent last stopped are reported too: by you,
+  a second agent or a `git pull`. So is old code that the hook sees for the first time, for example after
+  you removed an `exclude`.
 - Functions are matched by file and name, as with [`--base`](#check-only-your-changes). A file that was
   moved and edited in the same turn counts as new.
 - If the agent moves to another worktree during the session, its first turn there is not checked.
 - Everybody who works on the project needs `gdtoolkit` in `PATH`, otherwise their agent shows a hook error.
+  It must not be older than the `hook` command: such a version can keep the agent from finishing.
 - Only code is compared, not settings: nothing reports that a limit in `gdtoolkit.toml` was raised.
 
 The hook does not replace a check in CI. Use [`--base`](#check-only-your-changes) or a
