@@ -75,16 +75,29 @@ fn an_error_that_comes_back_is_new() {
     let game = game("syntax-hook-again", BROKEN);
     game.write("player.gd", &function("good", 1));
     assert_eq!(game.stop(), None);
-    game.write("player.gd", BROKEN);
-    assert_eq!(game.findings(), [warning(1)]);
+    game.write("player.gd", &(function("good", 1) + BROKEN));
+    assert_eq!(game.findings(), [warning(4)]);
 }
 
 #[test]
 fn an_agent_that_was_sent_back_hears_of_it_in_the_next_turn() {
     let game = game("syntax-hook-active", "");
+    game.write("player.gd", &function("dash", 11));
+    assert!(game.stop().is_some());
     game.write("player.gd", BROKEN);
     assert_eq!(game.stop_active(), None);
     assert_eq!(game.findings(), [warning(1)]);
+}
+
+/// The parser does not know all valid code, so a warning can stay for good.
+#[test]
+fn an_improvement_counts_in_a_file_with_an_old_syntax_error() {
+    let game = game("syntax-hook-better", &(function("dash", 13) + BROKEN));
+    game.write("player.gd", &(function("dash", 5) + BROKEN));
+    assert_eq!(game.stop(), None);
+    game.write("player.gd", &(function("dash", 11) + BROKEN));
+    let finding = "player.gd:1 dash: cyclomatic 12 (was 6)".to_owned();
+    assert!(game.findings().contains(&finding));
 }
 
 /// Without its `)`, the first function swallows the second one.

@@ -9,6 +9,7 @@ use crate::{
     analysis::{self, Analysis},
     baseline::Known,
     language::Language,
+    metric::Scores,
 };
 
 /// The base version of a file; empty if the file is new
@@ -25,15 +26,23 @@ impl Old {
         analysis::analyze(&String::from_utf8_lossy(content), language).map(Self::from)
     }
 
-    /// Adds the entries that are only in `other`, and keeps the higher score of the rest.
-    pub fn raise_to(&mut self, other: &Known) {
-        for (name, scores) in other {
+    /// After a mistake in the code, functions can be missing or measured wrong. They must not look
+    /// new or worse once it is repaired, so this keeps what was known of them from `before`.
+    pub fn complete_with(&mut self, before: &Self) {
+        for (name, scores) in &before.scores {
             let own = self.scores.entry(name.clone()).or_default();
-            for (&metric, &score) in scores {
-                let own = own.entry(metric).or_default();
-                *own = score.max(*own);
+            // If the mistake is older, it may stay for good, and lower scores have to count.
+            if own.is_empty() || before.syntax_error.is_none() {
+                raise(own, scores);
             }
         }
+    }
+}
+
+fn raise(own: &mut Scores, others: &Scores) {
+    for (&metric, &score) in others {
+        let own = own.entry(metric).or_default();
+        *own = score.max(*own);
     }
 }
 

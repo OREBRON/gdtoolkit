@@ -17,8 +17,8 @@ const LOOK: &str = "Look for a mistake in the line of each WARNING and the one a
     code can cause it too; then leave it.";
 
 /// Returns `None` if there is nothing that the agent should look at.
-pub fn reason(changes: Changes) -> Option<String> {
-    let Changes { mut report, broken } = changes;
+pub fn reason(changes: &mut Changes) -> Option<String> {
+    let Changes { report, broken } = changes;
     if report.passed {
         // An older mistake only matters where it makes a finding doubtful.
         let warnings = &mut report.syntax_errors;

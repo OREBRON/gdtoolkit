@@ -50,7 +50,7 @@ pub fn compare(setup: &Setup, before: &Snapshot) -> Result<(Changes, Snapshot)> 
         .iter()
         .map(|(path, language)| Ok((key(path), comparison.add(path, *language)?)));
     let now = versions.collect::<Result<BTreeMap<_, _>>>()?;
-    Ok((comparison.changes, Snapshot::new(now)))
+    Ok((comparison.changes, before.next(now)))
 }
 
 impl Comparison<'_> {
@@ -59,9 +59,9 @@ impl Comparison<'_> {
         let source = fs::read(path).with_context(|| format!("cannot read {}", path.display()))?;
         let hash = hash(&source);
         let before = self.before.get(&key(path));
-        // A new file may be one that was moved.
-        let same = before.or_else(|| self.gone.get(&hash).copied());
-        if let Some(same) = same.filter(|version| version.hash == hash) {
+        let same = before.filter(|version| version.hash == hash);
+        // It may also be a file that was moved here.
+        if let Some(same) = same.or_else(|| self.gone.get(&hash).copied()) {
             self.changes.report.skip_unchanged();
             return Ok(same.clone());
         }
@@ -69,14 +69,18 @@ impl Comparison<'_> {
         let old = old.unwrap_or_default();
         // One file that is not valid UTF-8 must not stop the check of all others.
         let analysis = analysis::analyze(&String::from_utf8_lossy(&source), language)?;
+        if self.before.has_seen(&key(path), hash) {
+            self.changes.report.skip_unchanged();
+            let measured = Old::from(analysis);
+            return Ok(Version { hash, measured });
+        }
         self.changes.report.add_changed(path, &analysis, &old);
         if analysis.syntax_error.is_some() && old.syntax_error.is_none() {
             self.changes.broken.push(key(path));
         }
         let mut measured = Old::from(analysis);
         if measured.syntax_error.is_some() {
-            // Functions can be missing now. They must not look new once the mistake is repaired.
-            measured.raise_to(&old.scores);
+            measured.complete_with(&old);
         }
         Ok(Version { hash, measured })
     }

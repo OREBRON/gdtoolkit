@@ -4,7 +4,7 @@ mod common;
 
 use common::{
     function,
-    hook::{CLAUDE_CODE, CODEX_CLI, Game},
+    hook::{CLAUDE_CODE, CODEX_CLI, Game, findings},
 };
 
 /// A project where only the cognitive score of `dash` can be over a limit
@@ -106,4 +106,38 @@ fn a_renamed_function_is_new() {
     game.start();
     game.write("player.gd", &function("jump", 19));
     assert_eq!(game.findings(), ["player.gd:1 jump: cognitive 19"]);
+}
+
+/// `stop_hook_active` can also come from another hook or from `/goal`.
+#[test]
+fn another_hook_does_not_silence_this_one() {
+    let game = game("turns-other-hook", 12);
+    game.start();
+    assert_eq!(game.stop(), None);
+    game.write("player.gd", &function("dash", 19));
+    let reason = game.stop_active().unwrap();
+    assert_eq!(findings(&reason), finding(19, 12));
+    game.write("player.gd", &function("dash", 22));
+    assert_eq!(game.stop_active(), None, "only one time in a row");
+    assert_eq!(game.findings(), finding(22, 19));
+}
+
+#[test]
+fn an_improvement_counts_although_something_else_is_left() {
+    let game = game("turns-improved", 30);
+    game.start();
+    let write = |dash, helper| {
+        let code = function("dash", dash) + &function("helper", helper);
+        game.write("player.gd", &code);
+    };
+    write(31, 1);
+    assert_eq!(game.findings(), finding(31, 30));
+    write(5, 20);
+    assert_eq!(game.stop_active(), None);
+    write(25, 20);
+    let expected = [
+        "player.gd:1 dash: cognitive 25 (was 5)",
+        "player.gd:52 helper: cognitive 20 (was 1)",
+    ];
+    assert_eq!(game.findings(), expected);
 }

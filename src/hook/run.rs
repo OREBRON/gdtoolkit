@@ -1,6 +1,6 @@
 //! `gdtoolkit hook run`: what happens when an agent starts or stops.
 
-use std::{collections::BTreeMap, io};
+use std::io;
 
 use anyhow::{Context, Result};
 use clap::Parser;
@@ -57,13 +57,16 @@ async fn stop(input: &Input, store: &Store) -> Result<()> {
     let Some(before) = store.load() else {
         return take_snapshot(store).await;
     };
-    let (changes, now) = compare(&setup().await?, &before)?;
-    let reason = reason(changes);
-    // Never send the agent back twice in a row. The old snapshot stays, so that the next turn
-    // reports what is still over a limit.
-    if reason.is_some() && input.is_sent_back() {
-        return Ok(());
+    let (mut changes, mut now) = compare(&setup().await?, &before)?;
+    let mut reason = reason(&mut changes);
+    // Never send the agent back twice in a row, or it could go on forever. Another hook may have
+    // done it the first time, though.
+    let is_enough = input.is_sent_back() && before.has_sent_back;
+    if is_enough {
+        now.postpone(&before, &changes);
+        reason = None;
     }
+    now.has_sent_back = is_enough || reason.is_some();
     // Before the answer: without the new snapshot, every turn would report the same again.
     store.save(&now)?;
     if let Some(reason) = reason {
@@ -74,7 +77,7 @@ async fn stop(input: &Input, store: &Store) -> Result<()> {
 }
 
 async fn take_snapshot(store: &Store) -> Result<()> {
-    let (_, now) = compare(&setup().await?, &Snapshot::new(BTreeMap::new()))?;
+    let (_, now) = compare(&setup().await?, &Snapshot::default())?;
     store.save(&now)
 }
 
