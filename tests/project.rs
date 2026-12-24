@@ -181,3 +181,16 @@ fn gitignore_above_the_repository_does_not_matter() {
     assert_eq!(all, ["a.gd", "scripts/a.gd"]);
     assert_eq!(below, ["a.gd"]);
 }
+
+#[test]
+fn gitignore_applies_to_repositories_inside_the_project() {
+    let folder = std::env::temp_dir().join(format!("gdtoolkit-inside-{}", std::process::id()));
+    fs::create_dir_all(folder.join(".git")).unwrap();
+    fs::create_dir_all(folder.join("vendor/lib/.git")).unwrap();
+    fs::write(folder.join(".gitignore"), "vendor/lib/*\n").unwrap();
+    fs::write(folder.join("a.gd"), BAD).unwrap();
+    fs::write(folder.join("vendor/lib/b.gd"), BAD).unwrap();
+    let found = files(&folder, &[]);
+    fs::remove_dir_all(&folder).unwrap();
+    assert_eq!(found, ["a.gd"]);
+}

@@ -25,10 +25,10 @@ pub fn discover(roots: &[PathBuf], filter: &Filter) -> Result<Found> {
     let mut found = Found::default();
     for root in roots {
         let real_root = canonical(root)?;
-        // Also honor `.gitignore` in projects that are not git repositories. In a repository, the
-        // files above it must not count, and they only do not if git is required.
-        let is_in_git = real_root.ancestors().any(|f| f.join(".git").exists());
-        let walk = WalkBuilder::new(root).require_git(is_in_git).build();
+        // Also honor `.gitignore` in projects that are not git repositories
+        let walk = WalkBuilder::new(root)
+            .require_git(is_below_other_rules(&real_root))
+            .build();
         for entry in walk {
             let path = entry?.into_path();
             let inside = path.strip_prefix(root).unwrap_or(&path);
@@ -74,6 +74,14 @@ pub fn own_path(path: &Path) -> Result<PathBuf> {
 pub fn folder(path: &Path) -> &Path {
     let folder = path.parent().filter(|p| !p.as_os_str().is_empty());
     folder.unwrap_or(Path::new("."))
+}
+
+/// Whether there is a `.gitignore` above the repository of `root`. It must not count, which is only
+/// so if git is required. But then, rules do not apply to repositories inside this one either.
+fn is_below_other_rules(root: &Path) -> bool {
+    let is_outside = |folder: &&Path| !folder.join(".git").exists();
+    let mut above = root.ancestors().skip_while(is_outside).skip(1);
+    above.any(|folder| folder.join(".gitignore").exists())
 }
 
 /// `./a.gd` -> `a.gd`
