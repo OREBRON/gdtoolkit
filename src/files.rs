@@ -25,8 +25,10 @@ pub fn discover(roots: &[PathBuf], filter: &Filter) -> Result<Found> {
     let mut found = Found::default();
     for root in roots {
         let real_root = canonical(root)?;
-        // Also honor `.gitignore` in projects that are not git repositories
-        let walk = WalkBuilder::new(root).require_git(false).build();
+        // Also honor `.gitignore` in projects that are not git repositories. In a repository, the
+        // files above it must not count, and they only do not if git is required.
+        let is_in_git = real_root.ancestors().any(|f| f.join(".git").exists());
+        let walk = WalkBuilder::new(root).require_git(is_in_git).build();
         for entry in walk {
             let path = entry?.into_path();
             let inside = path.strip_prefix(root).unwrap_or(&path);

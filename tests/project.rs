@@ -162,3 +162,22 @@ fn gitignore_applies_outside_git_repositories() {
     fs::remove_dir_all(&folder).unwrap();
     assert_eq!(found, ["a.gd"]);
 }
+
+/// For example, a home folder in git often ignores everything, and worktrees can be in a folder
+/// that the main checkout ignores.
+#[test]
+fn gitignore_above_the_repository_does_not_matter() {
+    let folder = std::env::temp_dir().join(format!("gdtoolkit-above-{}", std::process::id()));
+    fs::create_dir_all(folder.join("game/.git")).unwrap();
+    fs::create_dir_all(folder.join("game/scripts")).unwrap();
+    fs::write(folder.join(".gitignore"), "*\n").unwrap();
+    fs::write(folder.join("game/.gitignore"), "b.gd\n").unwrap();
+    for file in ["a.gd", "b.gd", "scripts/a.gd", "scripts/b.gd"] {
+        fs::write(folder.join("game").join(file), BAD).unwrap();
+    }
+    let all = files(&folder.join("game"), &[]);
+    let below = files(&folder.join("game/scripts"), &[]);
+    fs::remove_dir_all(&folder).unwrap();
+    assert_eq!(all, ["a.gd", "scripts/a.gd"]);
+    assert_eq!(below, ["a.gd"]);
+}
