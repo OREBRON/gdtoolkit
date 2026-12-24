@@ -1,7 +1,7 @@
 //! Finds the project that an agent works in.
 
 use std::{
-    env,
+    env, fs,
     path::{Path, PathBuf},
 };
 
@@ -35,13 +35,23 @@ fn open(folder: &Path) -> Result<()> {
 fn find(cwd: &Path) -> Option<PathBuf> {
     let home = env::home_dir().and_then(|home| canonical(&home).ok());
     let is_home = |folder: &Path| home.is_some() && canonical(folder).ok() == home;
-    let folders: Vec<_> = cwd
+    let mut folders: Vec<_> = cwd
         .ancestors()
         .filter(|folder| folder.parent().is_some() && !is_home(folder))
         .collect();
+    // It can be inside the main checkout, but that has other versions of the files.
+    if let Some(worktree) = folders.iter().position(|folder| is_worktree(folder)) {
+        folders.truncate(worktree + 1);
+    }
     let installed = folders.iter().find(|folder| is_installed(folder));
     let project = installed.or_else(|| folders.iter().find(|f| f.join(".git").exists()));
     project.map(|folder| folder.to_path_buf())
+}
+
+/// Whether git made `folder` with `git worktree add`. Its `.git` is a file with a path.
+fn is_worktree(folder: &Path) -> bool {
+    let link = fs::read_to_string(folder.join(".git"));
+    link.is_ok_and(|link| link.contains("/worktrees/"))
 }
 
 /// Whether one of the agents has our hook in `folder`. A file that is not valid has no hooks.

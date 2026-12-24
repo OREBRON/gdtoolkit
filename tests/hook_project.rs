@@ -85,6 +85,18 @@ fn settings_without_the_hook_do_not_count() {
     assert_eq!(game.turn_in(&module, "player.gd"), expected);
 }
 
+/// Agents often work in worktrees inside the main checkout, where the hook is installed.
+#[test]
+fn a_worktree_is_a_project_of_its_own() {
+    let git = "gitdir: /game/.git/worktrees/topic\n";
+    let game = Game::new("project-linked", &[(".agents/topic/.git", git)]);
+    game.install();
+    let topic = game.folder.join(".agents/topic");
+    let expected = ["a.gd:1 dash: cyclomatic 12"];
+    assert_eq!(game.turn_in(&topic, ".agents/topic/a.gd"), expected);
+    assert_eq!(game.turn_in(&topic, "player.gd"), [""; 0], "outside");
+}
+
 /// Linked worktrees and submodules have such a file.
 #[test]
 fn git_can_be_a_file() {
