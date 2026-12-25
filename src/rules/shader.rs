@@ -37,16 +37,16 @@ impl Rules for Shader {
 
     fn blocks<'a>(&self, parent: Node<'a>, field: Field, child: Node<'a>) -> Vec<Node<'a>> {
         let nests = match parent.kind() {
-            "if_statement" | "while_statement" | "do_statement" => field == Some("consequence"),
+            "if_statement" | "for_statement" | "while_statement" | "do_statement" => {
+                field == Some("consequence")
+            }
             "switch_statement" => field == Some("block"),
             "ternary_expression" => matches!(field, Some("consequence" | "alternative")),
             "else_clause" => child.kind() != "if_statement",
             _ => false,
         };
-        let mut blocks = enclosing_for_loops(child);
-        blocks.extend(nests.then_some(parent));
-        blocks.reverse();
-        blocks
+        let outer = nests.then_some(parent).into_iter();
+        outer.chain(open_blocks(child)).collect()
     }
 
     fn unit_name<'a>(&self, node: Node, source: &'a str) -> Option<&'a str> {
@@ -67,10 +67,36 @@ fn holds_else_if(clause: Node) -> bool {
         .is_some_and(|c| c.kind() == "if_statement")
 }
 
-/// The grammar puts a `for` body next to its `for_statement`, not inside it.
-/// Returns the innermost one first.
-fn enclosing_for_loops(node: Node<'_>) -> Vec<Node<'_>> {
-    successors(node.prev_named_sibling(), Node::prev_named_sibling)
-        .take_while(|n| n.kind() == "for_statement")
-        .collect()
+/// The blocks that began in front of `node` and hold it, from the outside in.
+///
+/// The grammar puts a `for` body next to its `for_statement`, not inside it. If that is the body
+/// of an `if`, `else` or `while` without braces, it even ends up next to that one.
+fn open_blocks(node: Node<'_>) -> Vec<Node<'_>> {
+    let before = successors(node.prev_named_sibling(), Node::prev_named_sibling);
+    let mut open: Vec<_> = before
+        .map(unfinished)
+        .take_while(|blocks| !blocks.is_empty())
+        .collect();
+    open.reverse();
+    open.concat()
+}
+
+/// The blocks at the end of `statement` whose body comes after it
+fn unfinished(statement: Node<'_>) -> Vec<Node<'_>> {
+    let body = statement.child_by_field_name("consequence");
+    let (block, last) = match statement.kind() {
+        "for_statement" if body.is_none() => return vec![statement],
+        "if_statement" => match statement.child_by_field_name("alternative") {
+            Some(clause) if holds_else_if(clause) => (None, clause.named_child(0)),
+            Some(clause) => (Some(clause), clause.named_child(0)),
+            None => (Some(statement), body),
+        },
+        "for_statement" | "while_statement" => (Some(statement), body),
+        _ => return Vec::new(),
+    };
+    let inner = last.map(unfinished).unwrap_or_default();
+    if inner.is_empty() {
+        return inner;
+    }
+    block.into_iter().chain(inner).collect()
 }

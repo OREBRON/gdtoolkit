@@ -53,6 +53,28 @@ fn for_body_is_nested() {
 }
 
 #[test]
+fn for_without_braces_around_it_is_nested() {
+    let body = "for (;;) { if (b) { x = 1; } }";
+    for head in ["if (a)", "while (a)"] {
+        // head 1, for 2, if 3
+        assert_eq!(measure(&format!("{head} {body}")), (6, 4), "{head}");
+        assert_eq!(measure(&format!("{head} {{ {body} }}")), (6, 4), "{head}");
+        // The code after it is not in the loop.
+        let after = format!("{head} {body} if (c) {{ x = 1; }}");
+        assert_eq!(measure(&after), (7, 5), "{head}");
+    }
+    assert_eq!(measure(&format!("do {body} while (a);")), (6, 4));
+    // if 1, else 1, for 2, if 3
+    let otherwise = format!("if (a) {{ x = 1; }} else {body}");
+    assert_eq!(measure(&otherwise), (7, 4));
+    // if 1, else if 1, for 2, if 3
+    let otherwise = format!("if (a) {{ x = 1; }} else if (c) {body}");
+    assert_eq!(measure(&otherwise), (7, 5));
+    // if 1, for 2, for 3, if 4
+    assert_eq!(measure(&format!("if (a) for (;;) {body}")), (10, 5));
+}
+
+#[test]
 fn while_and_do_nest() {
     assert_eq!(measure("while (a) { if (b) { x = 1; } }"), (3, 3));
     assert_eq!(measure("do { if (b) { x = 1; } } while (a);"), (3, 3));
