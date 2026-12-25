@@ -3,6 +3,7 @@
 use std::fmt::{self, Display, Formatter};
 
 use crate::{
+    explain,
     finding::{Finding, Status, SyntaxError},
     limits::Limits,
     metric::Metric,
@@ -97,7 +98,9 @@ impl Display for Finding {
         let Self {
             path, line, name, ..
         } = self;
-        write!(f, "{path}:{line} {status}{name}: {}", scores.join(", "))
+        write!(f, "{path}:{line} {status}{name}: {}", scores.join(", "))?;
+        let steps = self.explain.as_ref();
+        steps.map_or(Ok(()), |steps| explain::write(f, steps))
     }
 }
 

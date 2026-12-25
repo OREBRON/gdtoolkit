@@ -96,6 +96,7 @@ fn analyze(files: &Files) -> Result<Vec<(Analysis, PathBuf)>> {
 fn check_changes(cli: &Cli, base: &str, files: &Files, limits: Limits) -> Result<Report> {
     let mut base = Base::open(&cli.paths[0], base)?;
     let mut report = Report::of_changes(limits, cli.all);
+    report.explain = cli.explain;
     for (path, language) in files {
         match base.old(path, *language)? {
             Some(old) => report.add_changed(path, &analyze_file(path, *language)?, &old),
@@ -108,7 +109,9 @@ fn check_changes(cli: &Cli, base: &str, files: &Files, limits: Limits) -> Result
 fn check_all(cli: &Cli, files: &Files, limits: Limits) -> Result<Report> {
     let analyses = analyze(files)?;
     let baseline = cli.baseline.as_deref().map(Baseline::load).transpose()?;
-    check(Report::new(limits, cli.all), &analyses, baseline.as_ref())
+    let mut report = Report::new(limits, cli.all);
+    report.explain = cli.explain;
+    check(report, &analyses, baseline.as_ref())
 }
 
 fn check(mut report: Report, analyses: &Analyses, baseline: Option<&Baseline>) -> Result<Report> {

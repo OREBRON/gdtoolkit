@@ -96,6 +96,7 @@ enemy.gd:20 attack: cognitive 53 (baseline 52)
 | `--base REF` | Checks only [what changed](#check-only-your-changes) since the git revision REF |
 | `--limit N` | Shows the N worst findings. Default 50, `0` for all |
 | `--all` | Lists everything with all its metrics, also what is within the limits |
+| `--explain` | Shows the lines that the cognitive, cyclomatic and nesting scores [come from](#explain-a-score) |
 | `--exclude PATTERN` | Skips files matching the pattern; can be repeated |
 | `--include-addons` | Also checks `addons/` folders, which are skipped by default |
 | `--format text` | The default text |
@@ -104,6 +105,23 @@ enemy.gd:20 attack: cognitive 53 (baseline 52)
 
 `--limit` applies to every format. Use `--limit 0` in scripts that need every finding.
 The exit code covers all findings, also those that are not shown.
+
+### Explain a score
+
+`--explain` shows what to simplify first:
+
+```text
+enemy.gd:20 attack: cognitive 18, nesting 5
+  cognitive:
+    21 +1 if
+    24 +4 for (nested 2), and
+    ...
+  nesting: 21 if > 23 if > 24 for > 26 if > 27 while
+```
+
+`+4 for (nested 2), and` means that the line costs 4 points: 3 for a loop inside two blocks and 1 for
+the `and`. Only metrics over their limit are explained, or all with `--all`. It shows the 10 worst findings
+unless you pass `--limit`.
 
 ### JSON and JSONL
 
@@ -122,6 +140,8 @@ The exit code covers all findings, also those that are not shown.
   that the text shows as `(was 12)`. It is left out if there are none. `summary.files` then counts the
   changed files and `summary.unchanged` the unchanged ones.
 - `--all` adds every metric and a `status` (`ok`, `accepted`, `failed`).
+- `--explain` adds `explain`, with a list of steps for each explained metric, for example
+  `{"line":24,"kind":"for","cost":3,"nested":2}`. The costs add up to the score.
 - `syntax_errors` lists the files whose scores may be wrong, each with its `path` and the `line` where
   the parser lost track. If it is not empty, `passed: true` corresponds to `INCOMPLETE`.
   `"in_base": true` marks a mistake in the old version that `--base` compares with; `line` is the line

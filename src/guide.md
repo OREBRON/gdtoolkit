@@ -9,6 +9,7 @@ Use it to find code that is hard to follow, and to check that your changes keep 
     gdtoolkit                      check the current folder
     gdtoolkit --base main          check only what changed since main; best after your own changes
     gdtoolkit player.gd scripts/   check only these files or folders
+    gdtoolkit --explain player.gd  the lines that the scores come from
     gdtoolkit --all player.gd      every score, also those within the limits
     gdtoolkit --limit 0            every finding, not only the 50 worst
     gdtoolkit --format json        one JSON document (jsonl: one object per line)
@@ -42,6 +43,25 @@ On a large project, pass a path instead of --limit 0 to keep the output small.
 Exit code: 0 no limit exceeded (PASS or INCOMPLETE), 1 over a limit, 2 error (the message is on
 stderr).
 Exit code 1 is a result, not a crash. It also counts findings that are not shown.
+
+## Explain
+
+`--explain` shows where the points of each finding come from. Use it to decide what to simplify first.
+
+    player.gd:36 _process: cognitive 17, cyclomatic 11, nesting 5
+      cognitive:
+        38 +1 if
+        41 +3 for (nested 2)
+        ...
+      cyclomatic: 6 if, 3 and, 1 function, 1 for
+      nesting: 38 if > 40 if > 41 for > 42 if > 45 while
+
+- `41 +3 for (nested 2)`: line 41 costs 3 points, 2 of them because the loop is inside two blocks. Moving
+  such code to its own function, or returning early around it, saves the most.
+- cyclomatic lists how often each kind occurs, and nesting the deepest chain of blocks with their lines.
+- The other metrics are plain counts and have no explanation.
+- It shows the 10 worst findings by default, because each takes many lines. Pass a path or `--limit`.
+- With --base it explains the whole score, not only what your change added.
 
 ## Metrics
 
@@ -93,7 +113,7 @@ func has_shield(target):
 
 1. After a change, run `gdtoolkit --base main`. Without git, run gdtoolkit on the files you changed.
    For a cleanup, run it on the project to find the worst code.
-2. Read the reported function and its callers before you edit it.
+2. Read the reported function and its callers before you edit it. `--explain` shows its expensive lines.
 3. Simplify it without changing its behavior. Work on one function at a time.
 4. Run the same command again, then run the project's tests.
 

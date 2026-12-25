@@ -19,6 +19,9 @@ pub const GUIDE: &str = include_str!("guide.md");
 
 const DEFAULT_SHOWN: usize = 50;
 
+/// Each explained finding takes many lines.
+const DEFAULT_EXPLAINED: usize = 10;
+
 /// Measure the complexity and size of GDScript and Godot shader code.
 #[derive(Parser)]
 #[command(version, long_version = DETAILS)]
@@ -69,7 +72,12 @@ pub struct Cli {
     #[arg(long)]
     pub all: bool,
 
-    /// How many findings to show, worst first; 0 for no limit [default: 50, or 0 with --all]
+    /// Show which lines the cognitive, cyclomatic and nesting scores of each finding come from
+    #[arg(long, conflicts_with = "write_baseline")]
+    pub explain: bool,
+
+    /// How many findings to show, worst first; 0 for no limit
+    /// [default: 50, 0 with --all, 10 with --explain]
     #[arg(long, value_name = "N")]
     limit: Option<usize>,
 
@@ -98,7 +106,11 @@ pub struct Cli {
 impl Cli {
     /// The most findings to show, if there is a limit.
     pub fn shown(&self) -> Option<usize> {
-        let default = if self.all { 0 } else { DEFAULT_SHOWN };
+        let default = match (self.all, self.explain) {
+            (true, _) => 0,
+            (_, true) => DEFAULT_EXPLAINED,
+            _ => DEFAULT_SHOWN,
+        };
         Some(self.limit.unwrap_or(default)).filter(|&limit| limit > 0)
     }
 

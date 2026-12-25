@@ -10,6 +10,7 @@ mod collect;
 pub mod config;
 mod cyclomatic;
 pub mod exclude;
+mod explain;
 pub mod files;
 pub mod finding;
 pub mod flags;

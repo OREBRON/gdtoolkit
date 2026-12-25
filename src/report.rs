@@ -22,6 +22,9 @@ pub struct Report {
     pub syntax_errors: Vec<SyntaxError>,
     #[serde(skip)]
     pub show_all: bool,
+    /// Whether the findings say where their scores come from
+    #[serde(skip)]
+    pub explain: bool,
 }
 
 #[derive(Default, Serialize)]
@@ -50,6 +53,7 @@ impl Report {
             findings: Vec::new(),
             syntax_errors: Vec::new(),
             show_all,
+            explain: false,
         }
     }
 

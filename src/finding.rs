@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-use crate::metric::Scores;
+use crate::{metric::Scores, step::Steps};
 
 /// The verdict on one file or function
 #[derive(Serialize)]
@@ -19,6 +19,9 @@ pub struct Finding {
     /// The scores in the base, where they were different
     #[serde(skip_serializing_if = "Scores::is_empty")]
     pub base: Scores,
+    /// Where the scores come from, if somebody asked for it
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub explain: Option<Steps>,
     #[serde(skip)]
     pub severity: f64,
 }

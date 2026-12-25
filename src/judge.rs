@@ -27,6 +27,10 @@ impl Report {
         let is_shown = |m: Metric, score| self.show_all || score > allowed.get(m);
         let scores = select(&entry.scores, is_shown);
         let (baseline, base) = self.compared(&scores, known);
+        let mut steps = self.explain.then(|| entry.steps.clone());
+        if let Some(steps) = &mut steps {
+            steps.retain(|metric, _| scores.contains_key(metric));
+        }
         self.findings.push(Finding {
             path: path.display().to_string(),
             line: entry.line,
@@ -35,6 +39,7 @@ impl Report {
             scores,
             baseline,
             base,
+            explain: steps,
             severity: rank::severity(&entry.scores, &self.limits),
         });
     }
