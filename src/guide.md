@@ -48,19 +48,23 @@ Exit code 1 is a result, not a crash. It also counts findings that are not shown
 
 `--explain` shows where the points of each finding come from. Use it to decide what to simplify first.
 
-    player.gd:36 _process: cognitive 17, cyclomatic 11, nesting 5
+    player.gd:1 attack: cognitive 18, nesting 5
       cognitive:
-        38 +1 if
-        41 +3 for (nested 2)
-        ...
-      cyclomatic: 6 if, 3 and, 1 function, 1 for
-      nesting: 38 if > 40 if > 41 for > 42 if > 45 while
+        2 +1 for
+        3 +3 if (nested 1), and
+        4 +3 for (nested 2)
+        5 +4 if (nested 3)
+        6 +6 if (nested 4), or
+        8 +1 else
+      nesting: 2 for > 3 if > 4 for > 5 if > 6 if
 
-- `41 +3 for (nested 2)`: line 41 costs 3 points, 2 of them because the loop is inside two blocks. Moving
+- `4 +3 for (nested 2)`: line 4 costs 3 points, 2 of them because the loop is inside two blocks. Moving
   such code to its own function, or returning early around it, saves the most.
-- cyclomatic lists how often each kind occurs, and nesting the deepest chain of blocks with their lines.
+- nesting shows the deepest chain of blocks with their lines.
+- cyclomatic only counts each kind, such as `cyclomatic: 6 if, 3 and, 1 for, 1 function`.
 - The other metrics are plain counts and have no explanation.
 - It shows the 10 worst findings by default, because each takes many lines. Pass a path or `--limit`.
+  With --all it shows everything.
 - With --base it explains the whole score, not only what your change added.
 
 ## Metrics

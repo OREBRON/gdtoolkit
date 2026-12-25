@@ -78,6 +78,55 @@ fn shaders_are_explained_too() {
 }
 
 #[test]
+fn a_ternary_is_where_its_condition_is() {
+    let folder = project(
+        "explain-ternary",
+        "func f(a):\n\tvar d = {\n\t\tx = 1,\n\t} if a else {}\n",
+    );
+    let shader = "void f() {\n\tx = a\n\t\t? 1 : 2;\n}\n";
+    fs::write(folder.join("src/s.gdshader"), shader).unwrap();
+    let report = run(&folder, &["--all", "--explain"]).1;
+    assert!(report.contains("    4 +1 ternary\n"), "{report}");
+    assert!(report.contains("    3 +1 ternary\n"), "{report}");
+}
+
+const ATTACK: &str = "\
+func attack(targets):
+	for target in targets:
+		if target.alive and target.near:
+			for shield in target.shields:
+				if shield.up:
+					if shield.broken or shield.old:
+						shield.drop()
+					else:
+						return
+";
+
+const ATTACK_EXPLAINED: &str = "\
+player.gd:1 attack: cognitive 18, nesting 5
+  cognitive:
+    2 +1 for
+    3 +3 if (nested 1), and
+    4 +3 for (nested 2)
+    5 +4 if (nested 3)
+    6 +6 if (nested 4), or
+    8 +1 else
+  nesting: 2 for > 3 if > 4 for > 5 if > 6 if
+";
+
+#[test]
+fn the_documented_example_is_real() {
+    let folder = project("explain-docs", ATTACK);
+    let report = run(&folder, &["--explain"])
+        .1
+        .replace("src/a.gd", "player.gd");
+    assert!(report.ends_with(ATTACK_EXPLAINED), "{report}");
+    assert!(include_str!("../README.md").contains(ATTACK_EXPLAINED));
+    let guide = include_str!("../src/guide.md").replace("\n    ", "\n");
+    assert!(guide.contains(ATTACK_EXPLAINED));
+}
+
+#[test]
 fn only_metrics_over_their_limit_are_explained() {
     let folder = project("explain-failed", &function("f", 2));
     let report = run(&folder, &["--explain"]).1;

@@ -26,7 +26,7 @@ impl Step {
     /// Costs 1
     pub fn new(node: Node, kind: &'static str) -> Self {
         Self {
-            line: node.start_position().row + 1,
+            line: line(node),
             kind,
             cost: 1,
             nested: 0,
@@ -41,6 +41,18 @@ impl Step {
             ..Self::new(node, kind)
         }
     }
+}
+
+/// Where the reason is: a ternary can begin many lines before its `if` or `?`.
+fn line(node: Node) -> usize {
+    let mut cursor = node.walk();
+    let keyword = match node.kind() {
+        "conditional_expression" => "if",
+        "ternary_expression" => "?",
+        _ => return node.start_position().row + 1,
+    };
+    let keyword = node.children(&mut cursor).find(|c| c.kind() == keyword);
+    keyword.unwrap_or(node).start_position().row + 1
 }
 
 pub fn total(steps: &[Step]) -> u32 {
