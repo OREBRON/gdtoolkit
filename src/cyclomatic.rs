@@ -5,22 +5,26 @@ use tree_sitter::Node;
 use crate::{
     logical,
     rules::{Role, Rules},
+    step::Step,
     tree::children,
 };
 
-pub fn measure(unit: Node, source: &str, rules: &dyn Rules) -> u32 {
-    1 + decisions(unit, source, rules)
+pub fn measure(unit: Node, source: &str, rules: &dyn Rules) -> Vec<Step> {
+    let mut steps = vec![Step::new(unit, "function")];
+    decisions(unit, source, rules, &mut steps);
+    steps.sort_by_key(|step| step.line);
+    steps
 }
 
-fn decisions(node: Node, source: &str, rules: &dyn Rules) -> u32 {
-    let own = match rules.role(node, source) {
-        Role::Branch | Role::Ternary | Role::ElseIf | Role::Case => 1,
-        Role::Switch | Role::Else => 0,
-        Role::Plain => logical::operator(node).is_some().into(),
-    };
-    let nested: u32 = children(node)
-        .into_iter()
-        .map(|(_, child)| decisions(child, source, rules))
-        .sum();
-    own + nested
+fn decisions(node: Node, source: &str, rules: &dyn Rules, steps: &mut Vec<Step>) {
+    match rules.role(node, source) {
+        Role::Branch | Role::Ternary | Role::ElseIf | Role::Case => {
+            steps.push(Step::new(node, rules.keyword(node)));
+        }
+        Role::Switch | Role::Else => (),
+        Role::Plain => steps.extend(logical::operator(node).map(|op| Step::new(op.node, op.name))),
+    }
+    for (_, child) in children(node) {
+        decisions(child, source, rules, steps);
+    }
 }

@@ -34,6 +34,7 @@ mod revision;
 mod rules;
 pub mod setup;
 mod snapshot;
+pub mod step;
 mod syntax;
 mod text;
 mod tighten;

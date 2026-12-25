@@ -21,14 +21,30 @@ impl Rules for GdScript {
         }
     }
 
-    fn nesting(&self, parent: Node, field: Field, _child: Node) -> u32 {
+    fn keyword(&self, node: Node) -> &'static str {
+        match node.kind() {
+            "if_statement" => "if",
+            "for_statement" => "for",
+            "while_statement" => "while",
+            "conditional_expression" => "ternary",
+            "match_statement" => "match",
+            "elif_clause" => "elif",
+            "else_clause" => "else",
+            "pattern_guard" => "when",
+            "pattern_section" => "match arm",
+            "lambda" => "lambda",
+            _ => "block",
+        }
+    }
+
+    fn blocks<'a>(&self, parent: Node<'a>, field: Field, _child: Node<'a>) -> Vec<Node<'a>> {
         let nests = match parent.kind() {
             "if_statement" | "elif_clause" | "else_clause" | "for_statement"
             | "while_statement" | "match_statement" | "lambda" => field == Some("body"),
             "conditional_expression" => matches!(field, Some("left" | "right")),
             _ => false,
         };
-        nests.into()
+        nests.then_some(parent).into_iter().collect()
     }
 
     fn unit_name<'a>(&self, node: Node, source: &'a str) -> Option<&'a str> {

@@ -20,7 +20,22 @@ impl Rules for Shader {
         }
     }
 
-    fn nesting(&self, parent: Node, field: Field, child: Node) -> u32 {
+    fn keyword(&self, node: Node) -> &'static str {
+        match node.kind() {
+            "if_statement" if is_else_if(node) => "else if",
+            "if_statement" => "if",
+            "for_statement" => "for",
+            "while_statement" => "while",
+            "do_statement" => "do",
+            "ternary_expression" => "ternary",
+            "switch_statement" => "switch",
+            "else_clause" => "else",
+            "case_statement" => "case",
+            _ => "block",
+        }
+    }
+
+    fn blocks<'a>(&self, parent: Node<'a>, field: Field, child: Node<'a>) -> Vec<Node<'a>> {
         let nests = match parent.kind() {
             "if_statement" | "while_statement" | "do_statement" => field == Some("consequence"),
             "switch_statement" => field == Some("block"),
@@ -28,7 +43,10 @@ impl Rules for Shader {
             "else_clause" => child.kind() != "if_statement",
             _ => false,
         };
-        u32::from(nests) + enclosing_for_loops(child)
+        let mut blocks = enclosing_for_loops(child);
+        blocks.extend(nests.then_some(parent));
+        blocks.reverse();
+        blocks
     }
 
     fn unit_name<'a>(&self, node: Node, source: &'a str) -> Option<&'a str> {
@@ -50,8 +68,9 @@ fn holds_else_if(clause: Node) -> bool {
 }
 
 /// The grammar puts a `for` body next to its `for_statement`, not inside it.
-fn enclosing_for_loops(node: Node) -> u32 {
+/// Returns the innermost one first.
+fn enclosing_for_loops(node: Node<'_>) -> Vec<Node<'_>> {
     successors(node.prev_named_sibling(), Node::prev_named_sibling)
         .take_while(|n| n.kind() == "for_statement")
-        .fold(0, |count, _| count + 1)
+        .collect()
 }

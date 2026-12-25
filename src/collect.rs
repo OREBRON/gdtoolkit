@@ -8,6 +8,7 @@ use crate::{
     metric::{Metric, Scores},
     nesting, parameters,
     rules::Rules,
+    step::{Steps, total},
     tree::{children, text},
 };
 
@@ -48,25 +49,37 @@ impl Collector<'_> {
     }
 
     fn measure(&mut self, node: Node, name: &str) {
+        let steps = self.steps(node, name);
         self.found.push(Entry {
             name: [&self.scopes[..], &[name]].concat().join("."),
             line: node.start_position().row + 1,
-            scores: self.scores(node, name),
+            scores: self.scores(node, &steps),
+            steps,
         });
     }
 
-    fn scores(&self, node: Node, name: &str) -> Scores {
+    fn steps(&self, node: Node, name: &str) -> Steps {
         let (source, rules) = (self.source, self.rules);
-        Scores::from([
+        Steps::from([
             (
                 Metric::Cognitive,
                 cognitive::measure(node, name, source, rules),
             ),
             (Metric::Cyclomatic, cyclomatic::measure(node, source, rules)),
-            (Metric::FunctionLines, lines::of_code(text(node, source))),
-            (Metric::Parameters, parameters::count(node)),
-            (Metric::Nesting, nesting::depth(node, source, rules)),
+            (Metric::Nesting, nesting::deepest(node, source, rules)),
         ])
+    }
+
+    fn scores(&self, node: Node, steps: &Steps) -> Scores {
+        let explained = steps.iter().map(|(&metric, steps)| (metric, total(steps)));
+        let counted = [
+            (
+                Metric::FunctionLines,
+                lines::of_code(text(node, self.source)),
+            ),
+            (Metric::Parameters, parameters::count(node)),
+        ];
+        explained.chain(counted).collect()
     }
 }
 

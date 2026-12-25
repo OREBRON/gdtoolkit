@@ -2,14 +2,15 @@ use tree_sitter::Node;
 
 use crate::tree::{children, text};
 
-/// Whether `node` contains a direct call to `name`: `name()` or `self.name()`.
+/// The first direct call to `name` in `node`: `name()` or `self.name()`.
 ///
 /// Only GDScript nodes match; the shader language forbids recursion.
-pub fn calls(node: Node, name: &str, source: &str) -> bool {
-    callee(node, source) == Some(name)
-        || children(node)
-            .into_iter()
-            .any(|(_, child)| calls(child, name, source))
+pub fn first_call<'a>(node: Node<'a>, name: &str, source: &str) -> Option<Node<'a>> {
+    if callee(node, source) == Some(name) {
+        return Some(node);
+    }
+    let mut inside = children(node).into_iter();
+    inside.find_map(|(_, child)| first_call(child, name, source))
 }
 
 fn callee<'a>(node: Node, source: &'a str) -> Option<&'a str> {

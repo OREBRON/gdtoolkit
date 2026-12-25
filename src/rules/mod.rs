@@ -24,8 +24,12 @@ pub enum Role {
 pub trait Rules {
     fn role(&self, node: Node, source: &str) -> Role;
 
-    /// Nesting levels `child` gains by sitting in `field` of `parent`.
-    fn nesting(&self, parent: Node, field: Field, child: Node) -> u32;
+    /// What to call a node that costs something, or a block.
+    fn keyword(&self, node: Node) -> &'static str;
+
+    /// The blocks that `child` is in because it fills `field` of `parent`, from the outside in.
+    /// Each is a nesting level.
+    fn blocks<'a>(&self, parent: Node<'a>, field: Field, child: Node<'a>) -> Vec<Node<'a>>;
 
     /// The name to report if `node` is measured on its own.
     fn unit_name<'a>(&self, node: Node, source: &'a str) -> Option<&'a str>;

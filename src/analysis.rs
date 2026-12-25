@@ -8,6 +8,7 @@ use crate::{
     lines,
     metric::{Metric, Scores},
     parse::parse,
+    step::Steps,
     syntax,
 };
 
@@ -18,6 +19,8 @@ pub struct Entry {
     pub name: String,
     pub line: usize,
     pub scores: Scores,
+    /// Why the scores are what they are
+    pub steps: Steps,
 }
 
 pub struct Analysis {
@@ -55,5 +58,6 @@ fn measure_file(code: &str) -> Entry {
         name: "<file>".to_owned(),
         line: 1,
         scores: Scores::from([(Metric::FileLines, lines::of_code(code))]),
+        steps: Steps::new(),
     }
 }
